@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pilotage ROA</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<!-- La page ne peut contacter aucun serveur : les données restent dans ce navigateur. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#ecedf5);--soft:light-dark(#5c5f6b,#a4a8ba);--line:light-dark(#d9dbe2,#2c2f42);--pane:light-dark(#f1f2f5,#171927);--band:light-dark(#1d2bd8,#1a25a6);--acc:light-dark(#1d2bd8,#9aa4ff);--onacc:light-dark(#fff,#0d0e18);--ok:light-dark(#0b7a1b,#53c556);--warn:light-dark(#8f5a00,#fbb315);--bad:light-dark(#c22a2b,#ff8283)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header,main>section>*,#banner{padding-inline:max(16px,calc((100vw - 1240px)/2))}
+header{background:var(--band);color:#fff;padding-top:20px}
+header p{margin:0;opacity:.9}
+.brand{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;justify-content:space-between}
+.sv{margin-top:10px;font-size:14px}.sv button{background:none;color:#fff;border-color:#ffffff80}.sv button:hover{background:#ffffff26;border-color:#fff}
+.brand b{font:500 26px/1.1 Spectral,Georgia,serif}
+nav{display:flex;overflow-x:auto;scrollbar-width:none;gap:4px;margin-top:14px}
+nav a{flex:none;color:#fff;text-decoration:none;padding:11px 14px;border-radius:6px 6px 0 0;font-weight:500}
+nav a:hover{background:#ffffff26}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+h1,h2,h3{font-family:Spectral,Georgia,serif;font-weight:500;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4.4vw,46px);max-width:24ch}
+h2{font-size:26px}h3{font-size:20px}
+main>section{padding-bottom:56px}
+main>section>*{padding-block:26px 0}
+main>section>.pane{background:var(--pane);padding-block:28px;margin-top:32px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.between{justify-content:space-between}
+.two{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:44px;align-items:start}
+.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.four{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:28px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer;font-weight:500}
+a{color:var(--acc)}
+button:hover{border-color:var(--acc)}
+button.go{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+button.lnk{border:0;background:none;color:var(--acc);padding:8px 4px;text-align:start}
+button.lnk:hover{text-decoration:underline}
+button[aria-pressed=true]{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header :focus-visible{outline-color:#fff;outline-offset:-3px}
+input:not([type=checkbox]),select,textarea{width:100%;min-height:44px;padding:9px 11px;border:1px solid light-dark(#8b8e9b,#666a80);border-radius:6px;background:var(--bg)}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none;margin:0}
+label{display:block;font-size:14px;font-weight:500}
+label>input,label>select,label>textarea{margin-top:4px;font-weight:400;font-size:16px}
+label.ck{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:400;font-size:16px}
+.quick{display:grid;grid-template-columns:minmax(0,1fr) 170px 180px auto;gap:10px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;align-content:start}
+ul{list-style:none;margin:0;padding:0}
+.list>li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.list .txt{flex:1;overflow-wrap:anywhere}
+.list button.t{all:unset;cursor:pointer;font-weight:500;overflow-wrap:anywhere}
+.list button.t:hover{color:var(--acc)}.list button.t:focus-visible{outline:3px solid var(--acc)}
+.meta{color:var(--soft);font-size:14px;margin:0}
+.done{flex:none;width:44px;min-height:44px;padding:0;border:0;background:none;display:grid;place-items:center;margin:-8px 0 0 -10px}
+.done i{width:22px;height:22px;border:2px solid var(--acc);border-radius:50%;font:600 14px/19px Inter,sans-serif;text-align:center;color:transparent}
+.done:hover i{color:var(--acc)}.done.on i{background:var(--acc);color:var(--onacc)}
+.on~.txt .t{text-decoration:line-through;color:var(--soft)}
+.sm{min-height:36px;padding:4px 10px;font-size:14px;flex:none}
+.grp{margin-top:24px}.grp h3{margin-bottom:10px}
+.st{display:inline-flex;gap:7px;align-items:center;font-size:14px;font-weight:600}
+.st::before{content:attr(data-i);display:inline-grid;place-items:center;width:19px;height:19px;border-radius:50%;background:currentColor;font-size:12px;background:color-mix(in srgb,currentColor 18%,transparent)}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.nd{color:var(--soft)}
+dl{margin:12px 0 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0}
+dd{padding-left:12px!important}dt,dd{margin:0;padding:6px 0;border-top:1px solid var(--line)}
+dt{color:var(--soft);font-size:15px}dd{text-align:end;font-weight:600;font-variant-numeric:tabular-nums}
+dd small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+.big{margin:0;font:500 44px/1 Spectral,Georgia,serif}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;border-top:1px solid var(--line);text-align:end;white-space:nowrap}
+th{font-weight:500;color:var(--soft);font-size:14px;border:0}
+.name{text-align:start}
+svg{display:block;width:100%;height:170px;overflow:visible}svg text{fill:var(--soft);font-size:13px}
+.bar{height:8px;background:var(--line);border-radius:4px;margin:10px 0}.bar i{display:block;height:100%;background:var(--acc);border-radius:4px}
+.empty{color:var(--soft);padding:14px 0;margin:0;border-top:1px solid var(--line);max-width:65ch}
+dialog{border:0;border-radius:10px;padding:0;width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 70px #0006}
+dialog::backdrop{background:#0b0d2999}
+dialog form{padding:22px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+dialog .w,dialog h2,dialog .err,dialog .end{grid-column:1/-1}
+fieldset{border:0;padding:0;margin:0}legend{font-size:14px;font-weight:500;padding:0}
+.err{color:var(--bad);margin:0;font-weight:500}.err:empty{display:none}
+#toast{position:fixed;inset:auto 16px 16px;margin:auto;width:fit-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:8px;display:flex;gap:14px;align-items:center;z-index:9;min-height:52px}
+#toast[hidden]{display:none}#toast button{background:none;color:inherit;border-color:currentColor}
+#banner{background:var(--pane);padding-block:12px}#banner:empty{display:none}
+#out{min-height:460px;line-height:1.55}
+[hidden]{display:none!important}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr);gap:32px}.quick{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.quick>:first-child{grid-column:1/-1}.quick button{grid-column:1/-1}}
+@media(max-width:480px){dialog form{grid-template-columns:minmax(0,1fr)}.list>li{flex-wrap:wrap}.list .txt{flex:1 1 60%}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><b>Pilotage ROA</b><p id="date"></p></div>
+  <div class="row sv"><span id="sv-i"></span><button class="sm" data-a="bkp">Enregistrer une sauvegarde</button><button class="sm" data-a="rst">Recharger une sauvegarde</button><input type="file" id="sv-f" accept=".json,application/json" aria-label="Fichier de sauvegarde" hidden></div>
+  <nav aria-label="Rubriques" id="nav"></nav>
+</header>
+<div id="banner" role="status">Chargement de vos données…</div>
+<main>
+  <section id="v-jour">
+    <div><h1 id="titre">Votre journée</h1></div>
+    <form class="quick" id="quick">
+      <input id="q-t" aria-label="Nouvelle tâche" placeholder="Ajouter une tâche" maxlength="300" required>
+      <input id="q-d" aria-label="Échéance" type="date">
+      <select id="q-c" aria-label="Prestation" data-clients="Toutes prestations"></select>
+      <button class="go">Ajouter</button>
+    </form>
+    <div id="setup"></div>
+    <div class="two"><div id="j-tasks"></div><div id="j-alerts"></div></div>
+    <div class="pane"><div class="row between"><h2>Prestations sur 7 jours</h2><button data-a="new" data-k="prod">Saisir la production</button></div><div id="j-clients" class="four" style="margin-top:20px"></div></div>
+  </section>
+  <section id="v-taches" hidden>
+    <div class="row between"><h1>Tâches</h1><div class="row"><button data-a="csvt" class="dl" hidden>Exporter</button><button data-a="new" data-k="tasks" class="go">Nouvelle tâche</button></div></div>
+    <div class="filters">
+      <input id="f-q" type="search" placeholder="Rechercher" aria-label="Rechercher une tâche">
+      <select id="f-c" aria-label="Prestation" data-clients="Toutes prestations"></select>
+      <select id="f-w" aria-label="Responsable"></select>
+      <select id="f-s" aria-label="Statut"><option value="">À faire et en cours</option><option value="rel">À relancer</option><option value="att">En attente d'un retour</option><option value="h">Priorité haute</option><option value="rec">Routines</option><option value="f">Terminées</option></select>
+    </div>
+    <div id="t-list"></div>
+  </section>
+  <section id="v-production" hidden>
+    <div class="row between"><h1>Production</h1><div class="row"><button data-a="csvp" class="dl" hidden>Exporter</button><button data-a="paste">Coller depuis Excel</button><button data-a="new" data-k="prod" class="go">Saisir la production</button></div></div>
+    <div class="filters">
+      <label>Période<select id="p-n"><option value="7">7 derniers jours</option><option value="30">30 derniers jours</option><option value="90">90 derniers jours</option></select></label>
+      <label>Courbe hebdomadaire<select id="p-m"><option value="prod">Productivité (dossiers/h)</option><option value="qual">Qualité (%)</option><option value="delai">Respect des délais (%)</option><option value="traites">Dossiers traités</option><option value="stock">Stock en fin de semaine</option></select></label>
+    </div>
+    <div class="scroll" id="p-table"></div>
+    <div id="p-charts" class="four"></div>
+    <div class="pane">
+      <h2>Simulateur de capacité</h2>
+      <div class="two even" style="margin-top:18px"><div class="filters">
+        <label>Préremplir avec<select id="s-c" data-clients="Saisie libre"></select></label>
+        <label>Dossiers reçus par jour<input id="s-r" type="number" min="0" step="any"></label>
+        <label>Stock actuel<input id="s-s" type="number" min="0"></label>
+        <label>Stock visé<input id="s-v" type="number" min="0"></label>
+        <label>Résorber en (jours ouvrés)<input id="s-j" type="number" min="1" value="10"></label>
+        <label>Productivité (dossiers/h)<input id="s-p" type="number" min="0" step="any"></label>
+        <label>Heures productives par ETP et par jour<input id="s-h" type="number" min="0" step="any" value="6"></label>
+        <label>ETP disponibles<input id="s-e" type="number" min="0" step="any"></label>
+      </div><div id="s-out" aria-live="polite"></div></div>
+    </div>
+    <div><h2>Dernières saisies</h2><div class="scroll" id="p-rows" style="margin-top:14px"></div></div>
+  </section>
+  <section id="v-prestations" hidden>
+    <div class="row between"><h1>Prestations</h1><button data-a="new" data-k="clients">Ajouter une prestation</button></div>
+    <div class="row" id="c-tabs"></div>
+    <div id="c-body"></div>
+  </section>
+  <section id="v-equipe" hidden>
+    <div class="row between"><h1>Responsables d'équipe</h1><div class="row"><button data-a="new" data-k="team">Ajouter un RE</button><button data-a="new" data-k="points" class="go">Noter un échange</button></div></div>
+    <div id="e-list" class="four"></div>
+    <div class="pane"><h2>Journal des échanges</h2><div id="e-points" style="margin-top:14px"></div></div>
+  </section>
+  <section id="v-incidents" hidden>
+    <div class="row between"><h1>Incidents et risques</h1><button data-a="new" data-k="incidents" class="go">Déclarer</button></div>
+    <div id="i-list"></div>
+  </section>
+  <section id="v-syntheses" hidden>
+    <div><h1>Synthèses</h1></div>
+    <div class="filters">
+      <label>Document<select id="y-k"><option value="brief">Brief aux responsables d'équipe</option><option value="hebdo">Synthèse pour la direction</option><option value="copil">Préparation de COPIL client</option><option value="relance">Relances par RE</option><option value="trame">Demande de remontée des chiffres</option></select></label>
+      <label>Prestation (COPIL)<select id="y-c" data-clients=""></select></label>
+    </div>
+    <div class="row"><button data-a="gen" class="go">Générer avec les données du jour</button><button data-a="copy">Copier le texte</button></div>
+    <div><textarea id="out" aria-label="Texte de la synthèse" placeholder="Le texte apparaît ici. Vous pouvez le modifier avant de le copier."></textarea></div>
+  </section>
+</main>
+<dialog id="dlg" aria-labelledby="dlg-h"><form id="form" novalidate></form></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const VIEWS=[['jour',"Aujourd'hui"],['taches','Tâches'],['production','Production'],['prestations','Prestations'],['equipe','Équipe'],['incidents','Incidents'],['syntheses','Synthèses']];
+const COLS=['clients','team','tasks','prod','incidents','points'];
+const S={},loaded={};COLS.forEach(c=>S[c]=[]);
+/* ---------- Stockage dans ce navigateur (une clé par rubrique) ---------- */
+const PFX='pilotage-roa:',subs={};
+const lire=c=>JSON.parse(localStorage.getItem(PFX+c)||'{}');
+const avertir=c=>{const d=lire(c);(subs[c]||[]).forEach(f=>f({docs:Object.entries(d).map(([id,x])=>({id,data:()=>x})),metadata:{fromCache:false}}))};
+const ecrire=(c,d)=>{try{localStorage.setItem(PFX+c,JSON.stringify(d))}catch(e){throw Object.assign(new Error('stockage'),{code:'quota_exceeded'})}avertir(c)};
+const local={
+  collection:c=>{const q={where:()=>q,onSnapshot:f=>{(subs[c]??=[]).push(f);avertir(c)}};return q},
+  doc:p=>{const i=p.indexOf('/'),c=p.slice(0,i),id=p.slice(i+1);return{
+    async set(x){const d=lire(c);d[id]=x;ecrire(c,d)},
+    async update(x){const d=lire(c);if(!d[id])throw new Error('absent');
+      for(const[k,v]of Object.entries(x))d[id][k]=k==='cad'?{...d[id].cad,...v}:v;ecrire(c,d)},
+    async delete(){const d=lire(c);delete d[id];ecrire(c,d)}}}
+};
+addEventListener('storage',e=>{if(e.key===null)COLS.forEach(avertir);else if(e.key.startsWith(PFX)&&COLS.includes(e.key.slice(PFX.length)))avertir(e.key.slice(PFX.length))});
+const telecharger=async({filename,data})=>{const u=URL.createObjectURL(new Blob([data])),a=document.createElement('a');a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),1e4)};
+let db=null,dls=null,view='jour',curClient='',dlg=null,undo=null,toastT;
+
+/* ---------- Dates, jours ouvrés français ---------- */
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const D=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d)};
+const today=()=>iso(new Date());
+const fd=(s,o={day:'numeric',month:'short'})=>s?D(s).toLocaleDateString('fr-FR',o):'';
+const long=s=>fd(s,{weekday:'long',day:'numeric',month:'long'});
+const FER={};
+function feries(y){
+  if(FER[y])return FER[y];
+  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451);
+  const p=iso(new Date(y,Math.floor((h+l-7*m+114)/31)-1,(h+l-7*m+114)%31+1));
+  return FER[y]=new Set([...['01-01','05-01','05-08','07-14','08-15','11-01','11-11','12-25'].map(x=>y+'-'+x),add(p,1),add(p,39),add(p,50)]);
+}
+const work=s=>{const w=D(s).getDay();return w>0&&w<6&&!feries(+s.slice(0,4)).has(s)};
+const wdFrom=s=>{while(!work(s))s=add(s,1);return s};
+const wdBefore=s=>{do s=add(s,-1);while(!work(s));return s};
+const monday=s=>add(s,-((D(s).getDay()+6)%7));
+function nextOcc(t){
+  let b=t.due&&t.due>today()?t.due:today();
+  if(t.rec==='j')return wdFrom(add(b,1));
+  if(t.rec==='h'||t.rec==='q'){let d=add(b,1);while(D(d).getDay()!==(t.wd??1))d=add(d,1);if(t.rec==='q')d=add(d,7);return wdFrom(d)}
+  const o=D(b);
+  for(let i=0;i<3;i++){const y=o.getFullYear(),m=o.getMonth()+i,d=iso(new Date(y,m,Math.min(t.md||1,new Date(y,m+1,0).getDate())));if(d>b)return wdFrom(d)}
+}
+
+/* ---------- Référentiels ---------- */
+const REC={'':'Une seule fois',j:'Chaque jour ouvré',h:'Chaque semaine',q:'Toutes les deux semaines',m:'Chaque mois'};
+const STAT={a:'À faire',c:'En cours',att:"En attente d'un retour",f:'Terminée'};
+const PRIO={1:'Haute',2:'Normale',3:'Basse'};
+const GRAV={1:'Critique',2:'Majeur',3:'Mineur'};
+const ITYPE={i:'Incident',r:'Risque',l:'Réclamation client'};
+const CAD=[['perim','Périmètre et actes délégués décrits et validés'],['contrat','Contrat, engagements de service et pénalités relus'],['uo',"Unités d'œuvre et règles de facturation comprises"],['flux','Flux entrants, volumes et saisonnalité connus'],['outils','Outils et habilitations demandés pour les équipes'],['rgpd','Règles RGPD et données de santé rappelées aux équipes'],['proc','Procédures et modes opératoires à jour'],['form','Plan de formation et niveaux de polyvalence établis'],['qual','Plan de contrôle qualité défini (échantillon, grille)'],['capa','Capacité dimensionnée par rapport aux volumes'],['kpi','Indicateurs et formules de calcul validés avec le client'],['gouv','Comités et interlocuteurs client identifiés'],['esc',"Circuit d'escalade formalisé"],['pca',"Plan de continuité d'activité vérifié"]];
+const ROUT=[['Relever la production et les stocks des prestations','j'],["Point flash avec les responsables d'équipe",'j'],['Traiter les alertes et les escalades client','j'],['Caler la capacité et les priorités de la semaine avec les RE','h',1],['Mener les points individuels avec les RE','h',2],['Revoir les contrôles qualité et les erreurs récurrentes','h',3],['Suivre les plans d’action et relancer les retards','h',4],['Envoyer la synthèse hebdomadaire','h',5],['Préparer les comités de pilotage client','m',0,5],['Consolider le bilan mensuel des prestations','m',0,3],['Mettre à jour les risques et les plannings d’absence','m',0,20]];
+const by=(c,id)=>S[c].find(x=>x.id===id);
+const cn=id=>id?by('clients',id)?.nom||'Prestation supprimée':'Toutes prestations';
+const rn=id=>!id?'Moi':(r=>r?r.nom||r.ph||'RE sans nom':'RE supprimé')(by('team',id));
+const clients=()=>[...S.clients].sort((a,b)=>(a.ordre??99)-(b.ordre??99));
+const team=()=>[...S.team].sort((a,b)=>(a.ordre??99)-(b.ordre??99));
+const open=t=>t.statut!=='f';
+/* Relance : à sa date, ou à l'échéance si la tâche attend un retour sans date de relance */
+const aRel=t=>open(t)&&(t.rel?t.rel<=today():t.statut==='att'&&!!t.due&&t.due<=today());
+const plusO=(s,n)=>{while(n-->0)s=wdFrom(add(s,1));return s};
+/* Préparation de COPIL : jours ouvrés avant (-) ou après (+) le comité */
+const PREP=[[-5,'demander aux RE les chiffres et faits marquants'],[-3,'rédiger le support',1],[-1,'relire et envoyer le support',1],[1,'envoyer le compte rendu et créer les actions']];
+const prepDe=c=>S.tasks.filter(t=>t.id.startsWith(`copil-${c.id}-${c.copil}-`));
+const plur=(n,s,p=s+'s')=>n+' '+(n>1?p:s);
+const nf=(v,d=1)=>v==null||!isFinite(v)?'–':v.toLocaleString('fr-FR',{maximumFractionDigits:d});
+
+/* ---------- Indicateurs ---------- */
+function kpi(c,from,to){
+  const R=S.prod.filter(r=>(!c||r.client===c)&&r.date>=from&&r.date<=to);
+  const ratio=(a,b,k)=>{let x=0,y=0;for(const r of R)if(r[a]!=null&&r[b]!=null){x+=r[a];y+=r[b]}return y?x/y*k:null};
+  const sum=k=>{const v=R.filter(r=>r[k]!=null);return v.length?v.reduce((s,r)=>s+r[k],0):null};
+  const last={};for(const r of R)if(r.stock!=null){const k=r.client+'|'+(r.re||'');if(!last[k]||r.date>last[k].date)last[k]=r}
+  const st=Object.values(last);
+  return{n:R.length,prod:ratio('traites','heures',1),qual:ratio('conformes','controles',100),delai:ratio('delai','traites',100),recus:sum('recus'),traites:sum('traites'),stock:st.length?st.reduce((s,r)=>s+r.stock,0):null,jours:new Set(R.map(r=>r.date)).size};
+}
+const lastN=(c,n,off=0)=>kpi(c,add(today(),1-n-off),add(today(),-off));
+const M=[['prod','Productivité',' /h','cProd'],['qual','Qualité',' %','cQual'],['delai','Délais',' %','cDelai'],['stock','Stock','','cStock']];
+function etat(k,v,t){ // 0 inconnu, 1 cible, 2 vigilance, 3 hors cible
+  if(v==null||t==null)return 0;
+  if(k==='stock')return v<=t?1:v<=t*1.1?2:3;
+  if(k==='prod')return v>=t?1:v>=t*.95?2:3;
+  return v>=t?1:v>=t-2?2:3;
+}
+function sante(c,n=7){
+  const K=lastN(c.id,n),e=M.map(([k,,,f])=>etat(k,K[k],c[f])),w=Math.max(...e);
+  return{K,e,w,out:M.filter((_,i)=>e[i]===3).map(m=>m[1].toLowerCase()),lab:!K.n?'Pas de données':!w?'Objectifs à définir':['','Dans la cible','Vigilance','Hors cible'][w]};
+}
+const st=(w,l)=>`<span class="st ${['nd','ok','warn','bad'][w]}" data-i="${['–','✓','!','×'][w]}">${E(l)}</span>`;
+
+function alertes(){
+  const T=today(),A=[],p=(w,t,a,id,k,task)=>A.push({w,t,a,id,k,task});
+  for(const c of clients()){
+    const s=sante(c);
+    if(s.w===3)p(3,`${c.nom} hors cible : ${s.out.join(', ')}`,'client',c.id,'',{t:`Plan d'action ${c.nom} : ${s.out.join(', ')}`,client:c.id,prio:'1'});
+    const d=S.prod.filter(r=>r.client===c.id).reduce((m,r)=>r.date>m?r.date:m,'');
+    const lim=c.rythme==='h'?add(T,-9):wdBefore(wdBefore(T));
+    if(d&&d<lim)p(2,`${c.nom} : aucune saisie depuis le ${fd(d)}`,'new','','prod',{t:`Obtenir les chiffres de production ${c.nom}`,client:c.id});
+    if(c.copil){const n=Math.round((D(c.copil)-D(T))/864e5);
+      if(n<0)p(2,`${c.nom} : COPIL du ${fd(c.copil)} passé, fixer le suivant`,'edit',c.id,'clients');
+      else if(n<=14){p(n<=3?3:2,`${c.nom} : COPIL ${n===0?"aujourd'hui":'le '+long(c.copil)}`,'client',c.id,'');if(!prepDe(c).length)A[A.length-1].prep=c.id}}
+  }
+  for(const r of team())if(r.prochain){
+    if(r.prochain<T)p(2,`${rn(r.id)} : point prévu le ${fd(r.prochain)}, à noter ou replanifier`,'edit',r.id,'team');
+    else if(r.prochain<=add(T,3))p(1,`Point avec ${rn(r.id)} ${r.prochain===T?"aujourd'hui":'le '+long(r.prochain)}`,'edit',r.id,'team');
+  }
+  for(const i of S.incidents)if(i.statut!=='clos'){
+    if(i.echeance&&i.echeance<T)p(3,`Échéance dépassée : ${i.titre}`,'edit',i.id,'incidents');
+    else if(i.grav==='1')p(3,`Critique : ${i.titre}`,'edit',i.id,'incidents');
+  }
+  return A.sort((a,b)=>b.w-a.w);
+}
+
+/* ---------- Écriture ---------- */
+const chain={};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function write(path,op,data){
+  if(!db){toast("Non enregistré : la sauvegarde n'est pas disponible ici.");return Promise.reject(new Error('nodb'))}
+  const run=async()=>{for(let i=0;;i++)try{return op==='delete'?await db.doc(path).delete():await db.doc(path)[op](data)}catch(e){if(i<2&&/unavailable|resource_exhausted/.test(e?.code)){await wait(900+Math.random()*900);continue}throw e}};
+  const p=(chain[path]||Promise.resolve()).catch(()=>{}).then(run);chain[path]=p;
+  p.catch(e=>toast(e?.code==='quota_exceeded'?"Espace de stockage plein : rien n'a été enregistré.":"L'enregistrement a échoué. Rechargez la page puis réessayez."));
+  return p;
+}
+const bare=({id,...o})=>structuredClone(o);
+const uid=()=>'x'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function toast(m,u){clearTimeout(toastT);undo=u||null;$('toast').innerHTML=`<span>${E(m)}</span>`+(u?'<button data-a="undo" class="sm">Annuler</button>':'');$('toast').hidden=false;toastT=setTimeout(()=>{$('toast').hidden=true;undo=null},u?9000:5000)}
+const quiet=p=>p.catch(()=>{});
+function finish(t){
+  const old={statut:t.statut,due:t.due||'',last:t.last||'',rel:t.rel||'',reln:t.reln||0,rell:t.rell||''},z={rel:'',reln:0,rell:''};
+  const nw=!open(t)?{statut:'a',last:''}:t.rec?{due:nextOcc(t),last:today(),statut:'a',...z}:{statut:'f',last:today(),rel:''};
+  quiet(write('tasks/'+t.id,'update',nw).then(()=>toast(!open(t)?'Tâche rouverte':t.rec?`Fait. Prochaine fois : ${long(nw.due)}`:'Tâche terminée',()=>quiet(write('tasks/'+t.id,'update',old)))));
+}
+
+/* ---------- Formulaires ---------- */
+const O=o=>Object.entries(o);
+const cOpt=(l='Toutes prestations')=>[['',l],...clients().map(c=>[c.id,c.nom])];
+const rOpt=(l='Moi')=>[['',l],...team().map(r=>[r.id,rn(r.id)])];
+const F={
+  tasks:{n:['Nouvelle tâche','Modifier la tâche'],d:()=>({prio:'2',statut:'a',rec:'',due:wdFrom(today())}),f:()=>[['t','Tâche','text',1,1],['due','Échéance','date'],['rel','Relancer le','date'],['prio','Priorité','sel',0,0,O(PRIO)],['client','Prestation','sel',0,0,cOpt()],['qui','Responsable','sel',0,0,rOpt()],['statut','Statut','sel',0,0,O(STAT)],['rec','Répétition','sel',0,0,[['',REC['']],...O(REC).filter(x=>x[0])]],['note','Notes','area',1]]},
+  prod:{n:['Saisir la production','Modifier la saisie'],d:()=>({date:wdBefore(today())}),f:()=>[['date','Jour (ou dernier jour de la semaine)','date',0,1],['client','Prestation','sel',0,1,cOpt('Choisir')],['re','Équipe de','sel',1,0,rOpt('Toute la prestation')],['recus','Dossiers reçus','num'],['traites','Dossiers traités','num'],['delai','Dont traités dans le délai','num'],['stock','Stock en fin de journée','num'],['heures','Heures productives','num'],['controles','Dossiers contrôlés','num'],['conformes','Dont conformes','num']]},
+  clients:{n:['Ajouter une prestation','Modifier la prestation'],d:()=>({rythme:'j'}),f:()=>[['nom','Nom','text',1,1],['cProd','Objectif productivité (dossiers/h)','num'],['cQual','Objectif qualité (%)','num'],['cDelai','Objectif respect des délais (%)','num'],['cStock','Stock maximum','num'],['rythme','Rythme de saisie','sel',0,0,[['j','Quotidien'],['h','Hebdomadaire']]],['copil','Prochain COPIL','date'],['contact','Interlocuteurs client','area',1],['perim','Périmètre et engagements','area',1],['note','Notes','area',1]]},
+  team:{n:["Ajouter un responsable d'équipe","Modifier le responsable d'équipe"],d:()=>({}),f:()=>[['nom','Nom','text',1],['etp',"ETP de l'équipe",'num'],['prochain','Prochain point individuel','date'],['prestas','Prestations suivies','checks',1],['obj','Objectifs et axes de travail','area',1]]},
+  incidents:{n:['Déclarer un incident ou un risque','Modifier la fiche'],d:()=>({type:'i',grav:'2',statut:'ouvert',ouvert:today()}),f:()=>[['titre','Intitulé','text',1,1],['type','Nature','sel',0,0,O(ITYPE)],['grav','Gravité','sel',0,0,O(GRAV)],['client','Prestation','sel',0,0,cOpt()],['qui','Responsable','sel',0,0,rOpt()],['ouvert','Ouvert le','date'],['echeance','Échéance','date'],['statut','Statut','sel',1,0,[['ouvert','Ouvert'],['cours','Plan en cours'],['clos','Clos']]],['cause','Cause et impact','area',1],['action',"Plan d'action",'area',1]]},
+  points:{n:['Noter un échange',"Modifier l'échange"],d:()=>({date:today(),type:'re'}),f:n=>[['date','Date','date',0,1],['type','Type','sel',0,0,[['re','Point individuel RE'],['eq',"Réunion d'équipe"],['cl','Échange client'],['dir','Direction']]],['re','Avec','sel',0,0,rOpt('Aucun RE en particulier')],['client','Prestation','sel',0,0,cOpt()],['notes','Points abordés','area',1],['dec','Décisions','area',1],...(n?[['acts','Actions à suivre, une par ligne (créées dans vos tâches)','area',1],['next','Prochaine rencontre','date']]:[])]}
+};
+function openForm(k,id='',preset={},vals){
+  const d=F[k],o=id?by(k,id):{...d.d(),...preset};if(!o)return;
+  dlg={k,id,preset};
+  const v=(n)=>vals&&n in vals?vals[n]:o[n];
+  $('form').innerHTML=`<h2 id="dlg-h">${E(d.n[id?1:0])}</h2>`+d.f(!id).map(([n,l,t,w,req,opt])=>{
+    const c=w?' class="w"':'',a=`id="f_${n}" name="${n}"`,x=v(n)??'';
+    if(t==='checks')return`<fieldset${c}><legend>${E(l)}</legend>${clients().map(p=>`<label class="ck"><input type="checkbox" id="k_${E(p.id)}" name="${n}" value="${E(p.id)}"${(x||[]).includes(p.id)?' checked':''}>${E(p.nom)}</label>`).join('')}</fieldset>`;
+    return`<label${c}>${E(l)}${t==='area'?`<textarea ${a} rows="3">${E(x)}</textarea>`:t==='sel'?`<select ${a}>${opt.map(([q,m])=>`<option value="${E(q)}"${String(x)===q?' selected':''}>${E(m)}</option>`).join('')}</select>`:`<input ${a} type="${t==='num'?'number':t}"${t==='num'?' min="0" step="any" inputmode="decimal"':''} value="${E(x)}"${req?' required':''} autocomplete="off">`}</label>`}).join('')+
+    `<p class="err" id="ferr" role="alert"></p><div class="row end"><button class="go">Enregistrer</button><button type="button" data-a="close">Annuler</button>${id?`<button type="button" class="lnk bad" data-a="del" data-k="${k}" data-id="${E(id)}">Supprimer</button>`:''}</div>`;
+  if(!$('dlg').open)$('dlg').showModal();
+}
+function readForm(){
+  const o={};for(const[n,,t]of F[dlg.k].f(!dlg.id)){
+    if(t==='checks')o[n]=[...document.querySelectorAll(`#form [name=${n}]:checked`)].map(x=>x.value);
+    else{const e=$('f_'+n),x=e.value.trim();o[n]=t==='num'?(x===''?null:Number(x)):x}}
+  return o;
+}
+const prodId=o=>`${o.date}_${o.client}_${o.re||'tous'}`;
+function badProd(o){
+  if(['recus','traites','stock','heures','controles','conformes','delai'].some(k=>o[k]!=null&&!(o[k]>=0)))return'Les chiffres doivent être positifs.';
+  if(o.conformes!=null&&o.conformes>(o.controles??0))return'Les dossiers conformes dépassent les dossiers contrôlés.';
+  if(o.delai!=null&&o.delai>(o.traites??0))return'Les dossiers dans le délai dépassent les dossiers traités.';
+  return'';
+}
+async function submit(){
+  if(dlg.k==='paste')return savePaste();
+  const{k,id}=dlg,o=readForm(),err=m=>{$('ferr').textContent=m};
+  if([...$('form').elements].some(e=>e.validity?.badInput))return err('Un nombre ou une date est incomplet.');
+  for(const[n,l,,,req]of F[k].f(!id))if(req&&!o[n])return err(`À renseigner : ${l.toLowerCase()}.`);
+  const btn=$('form').querySelector('.go');let relAuto='';
+  const done=(p,m,u)=>{btn.disabled=true;return p.then(()=>{$('dlg').close();toast(m,u)}).catch(()=>{btn.disabled=false})};
+  if(k==='prod'){
+    const b=badProd(o);if(b)return err(b);
+    if(['recus','traites','stock','heures','controles'].every(x=>o[x]==null))return err('Renseignez au moins un chiffre.');
+    const nid=prodId(o),old=by('prod',nid),src=id&&id!==nid?by('prod',id):null;
+    if(old&&nid!==id&&!dlg.over){dlg.over=nid;return err('Une saisie existe déjà pour ce jour, cette prestation et cette équipe. Enregistrez à nouveau pour la remplacer.')}
+    if(dlg.over&&dlg.over!==nid&&old&&nid!==id){dlg.over=nid;return err('Une saisie existe déjà pour cette combinaison. Enregistrez à nouveau pour la remplacer.')}
+    return done(write('prod/'+nid,'set',o).then(()=>src?write('prod/'+id,'delete'):0),'Production enregistrée',()=>{quiet(old?write('prod/'+nid,'set',bare(old)):write('prod/'+nid,'delete'));if(src)quiet(write('prod/'+id,'set',bare(src)))});
+  }
+  if(k==='tasks'){
+    const p=id?by(k,id):null;
+    if(o.rec&&!o.due)o.due=wdFrom(today());
+    if(o.rec&&(!p||p.due!==o.due||p.rec!==o.rec)){o.wd=D(o.due).getDay();o.md=D(o.due).getDate()}
+    if(o.statut==='f'&&p?.statut!=='f')o.last=today();
+    if(o.statut==='f')o.rel='';
+    if(o.statut==='att'&&!o.rel&&p?.statut!=='att'){o.rel=plusO(today(),2);relAuto=o.rel}
+    if(!p)o.cree=today();
+  }
+  if(k==='points'&&!id){
+    const acts=o.acts.split('\n').map(x=>x.replace(/^[-•*]\s*/,'').trim()).filter(Boolean),next=o.next;delete o.acts;delete o.next;
+    return done(write('points/'+uid(),'set',o).then(async()=>{
+      for(const t of acts)await write('tasks/'+uid(),'set',{t,client:o.client,qui:o.re,prio:'2',statut:'a',rec:'',due:wdFrom(add(today(),7)),note:`Suite à l'échange du ${fd(o.date)}`,cree:today()});
+      if(next&&o.type==='re'&&o.re)await write('team/'+o.re,'update',{prochain:next});
+      if(next&&o.type==='cl'&&o.client)await write('clients/'+o.client,'update',{copil:next});
+    }),acts.length?`Échange noté, ${plur(acts.length,'tâche créée','tâches créées')} à 7 jours`:'Échange noté');
+  }
+  if(!id&&(k==='clients'||k==='team'))o.ordre=Math.max(0,...S[k].map(x=>x.ordre||0))+1;
+  const old=id?bare(by(k,id)):null,nid=id||uid();
+  return done(write(k+'/'+nid,id?'update':'set',o),relAuto?`Enregistré. Relance prévue ${long(relAuto)}`:'Enregistré',old?()=>quiet(write(k+'/'+nid,'set',old)):null);
+}
+
+/* ---------- Collage Excel ---------- */
+const HEAD=['Date','Prestation','RE','Reçus','Traités','Dans le délai','Stock','Heures','Contrôlés','Conformes'];
+const KEYS=['recus','traites','delai','stock','heures','controles','conformes'];
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function openPaste(v=''){
+  dlg={k:'paste'};
+  $('form').innerHTML=`<h2 id="dlg-h">Coller depuis Excel</h2><p class="w" style="margin:0">Copiez vos lignes avec les colonnes dans cet ordre : ${HEAD.join(', ')}. Laissez RE vide pour toute la prestation. Une ligne déjà saisie est remplacée.</p><label class="w">Lignes copiées<textarea id="f_paste" rows="8">${E(v)}</textarea></label><p class="w meta" id="pinfo" aria-live="polite"></p><p class="err" id="ferr" role="alert"></p><div class="row end"><button class="go">Importer</button><button type="button" data-a="close">Annuler</button></div>`;
+  if(!$('dlg').open)$('dlg').showModal();showPaste();
+}
+function parsePaste(){
+  const ok=new Map(),bad=[];
+  $('f_paste').value.split(/\r?\n/).forEach((l,i)=>{
+    if(!l.trim())return;const c=l.split(l.includes('\t')?'\t':';').map(x=>x.trim());
+    if(i===0&&norm(c[0])==='date')return;
+    const no=m=>bad.push(`ligne ${i+1} : ${m}`);
+    let m=c[0].match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4}|\d{2})$/),d=m?`${m[3].length===2?'20'+m[3]:m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:c[0];
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||iso(D(d))!==d)return no('date illisible');
+    const cl=S.clients.find(x=>norm(x.nom)===norm(c[1]));if(!cl)return no('prestation inconnue');
+    let re='';if(c[2]){const r=S.team.find(x=>norm(rn(x.id))===norm(c[2]));if(!r)return no('RE inconnu');re=r.id}
+    const o={date:d,client:cl.id,re};let nan=false;
+    KEYS.forEach((k,j)=>{const x=(c[j+3]||'').replace(/[\s\u202f\u00a0]/g,'').replace(',','.');o[k]=x===''?null:Number(x);if(Number.isNaN(o[k]))nan=true});
+    if(nan)return no('nombre illisible');
+    const b=badProd(o);if(b)return no(b.toLowerCase().replace(/\.$/,''));
+    if(KEYS.every(k=>o[k]==null))return no('aucun chiffre');
+    ok.set(prodId(o),o);
+  });return{ok,bad};
+}
+function showPaste(){const{ok,bad}=parsePaste();$('pinfo').textContent=ok.size||bad.length?`${plur(ok.size,'ligne prête','lignes prêtes')}${bad.length?`. À corriger, ${bad.slice(0,5).join(' ; ')}${bad.length>5?` et ${bad.length-5} autres`:''}`:''}`:''}
+async function savePaste(){
+  const{ok,bad}=parsePaste();
+  if(bad.length)return $('ferr').textContent="Corrigez les lignes signalées avant d'importer.";
+  if(!ok.size)return $('ferr').textContent='Collez au moins une ligne.';
+  const b=$('form').querySelector('.go');b.disabled=true;let n=0;
+  try{for(const[i,o]of ok){await write('prod/'+i,'set',o);$('pinfo').textContent=`${++n} sur ${ok.size} importées`}$('dlg').close();toast(plur(n,'ligne importée','lignes importées'))}
+  catch{b.disabled=false;$('ferr').textContent=`Import interrompu après ${plur(n,'ligne')}. Relancez : les lignes déjà importées ne seront pas doublées.`}
+}
+
+/* ---------- Affichage ---------- */
+const last={};
+function put(id,h){if(last[id]===h)return;last[id]=h;const a=document.activeElement?.id;$(id).innerHTML=h;if(a&&document.activeElement?.id!==a&&$(id).contains($(a)))$(a).focus()}
+function opts(el,list){const h=list.map(([v,l])=>`<option value="${E(v)}">${E(l)}</option>`).join('');if(el._h===h)return;const v=el._want??el.value;el._h=h;el.innerHTML=h;if(list.some(x=>x[0]===v)){el.value=v;el._want=null}else el.value=list[0]?.[0]??''}
+const cmp=(a,b)=>(a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:(a.prio||2)-(b.prio||2);
+function tache(t,r){
+  const T=today(),f=!open(t),late=!f&&t.due&&t.due<T;
+  const m=[t.client&&cn(t.client),t.qui&&rn(t.qui),t.rec&&REC[t.rec],t.statut==='att'&&STAT.att,t.statut==='c'&&STAT.c,!f&&t.rel&&t.rel>T&&'Relance le '+fd(t.rel),!f&&t.reln&&`Relancée ${t.reln} fois, dernière le ${fd(t.rell)}`].filter(Boolean);
+  return`<li><button class="done${f?' on':''}" data-a="fin" data-id="${E(t.id)}" aria-label="${f?'Rouvrir':'Terminer'} : ${E(t.t)}"><i>✓</i></button><div class="txt"><button class="t" data-a="edit" data-k="tasks" data-id="${E(t.id)}">${E(t.t)}</button><p class="meta">${t.prio==='1'&&!f?'<b class="bad">Haute</b> · ':''}${t.due&&!f?`<span class="${late?'bad':''}">${late?'En retard, ':''}${E(fd(t.due,{weekday:'short',day:'numeric',month:'short'}))}</span>`:f?'Fait le '+E(fd(t.last)):''}${m.length?(t.due||f?' · ':'')+E(m.join(' · ')):''}</p></div>${f?'':r?`<button class="sm" data-a="relf" data-id="${E(t.id)}" aria-label="Relance faite : ${E(t.t)}">Relance faite</button>`:`<button class="sm" data-a="snooze" data-id="${E(t.id)}" aria-label="Reporter au prochain jour ouvré : ${E(t.t)}">Reporter</button>`}</li>`}
+const ul=(a,r)=>`<ul class="list">${a.map(t=>tache(t,r)).join('')}</ul>`;
+
+function vJour(){
+  const T=today(),tous=S.tasks.filter(open).sort(cmp),re=tous.filter(aRel),op=tous.filter(t=>!aRel(t)),du=op.filter(t=>t.due&&t.due<=T),late=du.filter(t=>t.due<T).length;
+  const hors=clients().filter(c=>sante(c).w===3).map(c=>c.nom);
+  const nx=op.find(t=>t.due>T);
+  $('titre').textContent=(du.length?(late===du.length?`${plur(late,'tâche')} en retard`:`${plur(du.length,'tâche')} à traiter${late?`, dont ${late} en retard`:" aujourd'hui"}`):nx?`Rien d'urgent, prochaine échéance ${long(nx.due)}`:re.length?'Aucune autre tâche en attente':'Aucune tâche en attente')+(re.length?`. ${plur(re.length,'relance')} à faire`:'')+(hors.length?`. ${hors.join(', ')} hors cible`:'');
+  const al=alertes(),av=op.filter(t=>t.due>T&&t.due<=add(T,7)),fait=S.tasks.filter(t=>t.last===T);
+  put('j-tasks',`${re.length?`<h2>À relancer aujourd'hui</h2><div style="margin:12px 0 28px">${ul(re,1)}</div>`:''}<div class="row between"><h2>À faire</h2><a href="#taches" style="color:var(--acc)">Toutes les tâches</a></div><div style="margin-top:12px">${du.length?ul(du):'<p class="empty">Rien à traiter pour aujourd’hui.</p>'}</div>${av.length?`<div class="grp"><h3>Dans les 7 jours</h3>${ul(av.slice(0,8))}</div>`:''}${fait.length?`<p class="meta" style="margin-top:14px">${plur(fait.length,'tâche faite','tâches faites')} aujourd'hui</p>`:''}`);
+  put('j-alerts',`<h2>À surveiller</h2><div style="margin-top:12px">${al.length?`<ul class="list">${al.map((a,i)=>`<li><div class="txt"><button class="t" data-a="${a.a}" data-k="${a.k||''}" data-id="${E(a.id||'')}">${st(a.w,a.t)}</button></div>${a.task?`<button class="sm" data-a="altask" data-i="${i}">Créer une tâche</button>`:a.prep?`<button class="sm" data-a="prep" data-id="${E(a.prep)}">Planifier la préparation</button>`:''}</li>`).join('')}</ul>`:'<p class="empty">Aucune alerte. Écarts aux objectifs, saisies manquantes, COPIL proches et incidents apparaîtront ici.</p>'}</div>`);
+  put('j-clients',clients().map(fiche).join('')||'<p class="empty">Aucune prestation.</p>');
+  const obj=S.clients.filter(c=>M.some(m=>c[m[3]]!=null)).length,noms=S.team.filter(r=>r.nom).length;
+  const steps=[[obj>=S.clients.length&&obj,`Renseigner les objectifs des prestations (${obj} sur ${S.clients.length})`,'<a href="#prestations">Ouvrir</a>'],[noms>=S.team.length&&noms,`Nommer vos responsables d'équipe (${noms} sur ${S.team.length})`,'<a href="#equipe">Ouvrir</a>'],[S.tasks.some(t=>t.rec),`Installer la routine type : ${ROUT.length} tâches récurrentes, modifiables ensuite`,'<button class="sm" data-a="rout" id="b-rout">Installer</button>'],[S.prod.length,'Saisir ou coller les premiers chiffres de production','<a href="#production">Ouvrir</a>']];
+  const all=COLS.every(c=>loaded[c]);
+  put('setup',all&&steps.some(s=>!s[0])?`<h2>Mise en route</h2><ul class="list" style="margin-top:12px">${steps.map(s=>`<li>${st(s[0]?1:0,s[0]?'Fait':'À faire')}<div class="txt">${E(s[1])}</div>${s[0]?'':s[2]}</li>`).join('')}</ul>`:'');
+  $('setup').hidden=!last.setup;
+}
+function fiche(c){
+  const s=sante(c);
+  return`<div><h3><button class="lnk" data-a="client" data-id="${E(c.id)}" style="font:inherit;padding:0;min-height:32px">${E(c.nom)}</button></h3>${st(s.w,s.lab)}<dl>${M.map(([k,l,u,f],i)=>`<dt>${l}</dt><dd class="${['','','warn','bad'][s.e[i]]}">${s.K[k]==null?'–':nf(s.K[k])+u}<small>${c[f]==null?'objectif à définir':`${k==='stock'?'max':'cible'} ${nf(c[f])}`}</small></dd>`).join('')}</dl></div>`}
+
+function vTaches(){
+  opts($('f-w'),[['','Tous les responsables'],['moi','Moi'],...team().map(r=>[r.id,rn(r.id)])]);
+  const q=norm($('f-q').value),c=$('f-c').value,w=$('f-w').value,s=$('f-s').value,T=today();
+  const L=S.tasks.filter(t=>(s==='f'?!open(t):open(t))&&(s!=='att'||t.statut==='att')&&(s!=='rel'||aRel(t))&&(s!=='h'||t.prio==='1')&&(s!=='rec'||t.rec)&&(!c||t.client===c)&&(!w||(w==='moi'?!t.qui:t.qui===w))&&(!q||norm(t.t+(t.note||'')).includes(q))).sort(cmp);
+  if(s==='f')return put('t-list',L.length?ul(L.sort((a,b)=>(b.last||'')<(a.last||'')?-1:1).slice(0,200)):'<p class="empty">Aucune tâche terminée.</p>');
+  if(s==='rel')return put('t-list',L.length?ul(L,1):'<p class="empty">Aucune relance à faire aujourd’hui.</p>');
+  const g=[['En retard',t=>t.due&&t.due<T],["Aujourd'hui",t=>t.due===T],['Dans les 7 jours',t=>t.due>T&&t.due<=add(T,7)],['Plus tard',t=>t.due>add(T,7)],['Sans échéance',t=>!t.due]];
+  put('t-list',g.map(([l,f])=>{const x=L.filter(f);return x.length?`<div class="grp"><h3>${l} (${x.length})</h3>${ul(x)}</div>`:''}).join('')||'<p class="empty">Aucune tâche ne correspond. Créez une tâche ou modifiez les filtres.</p>');
+}
+
+function vProd(){
+  const n=+$('p-n').value,m=$('p-m').value;
+  const diff=(a,b,d=1)=>a==null||b==null?'':`<small class="meta" style="display:block">${a-b>=0?'+':'−'}${nf(Math.abs(a-b),d)}</small>`;
+  put('p-table',`<table><thead><tr><th class="name">Prestation</th><th>État</th><th>Reçus</th><th>Traités</th><th>Stock</th><th>Dossiers/h</th><th>Qualité</th><th>Délais</th></tr></thead><tbody>${clients().map(c=>{const s=sante(c,n),K=s.K,P=lastN(c.id,n,n),td=(k,u='')=>{const i=M.findIndex(x=>x[0]===k);return`<td class="${i<0?'':['','','warn','bad'][s.e[i]]}">${K[k]==null?'–':nf(K[k])+u}${diff(K[k],P[k])}</td>`};return`<tr><td class="name"><b>${E(c.nom)}</b></td><td>${st(s.w,s.lab)}</td>${td('recus')}${td('traites')}${td('stock')}${td('prod')}${td('qual',' %')}${td('delai',' %')}</tr>`}).join('')}</tbody></table><p class="meta">Sous chaque chiffre : l'écart avec la période précédente. Vigilance : jusqu'à 5 % sous l'objectif de productivité, 2 points sous la qualité ou les délais, 10 % au-dessus du stock maximum.</p>`);
+  const W=[];for(let i=7;i>=0;i--)W.push(add(monday(today()),-7*i));
+  const lab=$('p-m').selectedOptions[0].text;
+  const all=clients().map(c=>({c,t:{prod:c.cProd,qual:c.cQual,delai:c.cDelai,stock:c.cStock}[m]??null,v:W.map(w=>kpi(c.id,w,add(w,6))[m])}));
+  const vals=all.flatMap(a=>[...a.v,a.t]).filter(v=>v!=null);let lo=0,hi=Math.max(1,...vals)*1.08;
+  if(m==='qual'||m==='delai'){hi=100;lo=Math.max(0,Math.floor((Math.min(98,...vals)-3)/5)*5)}
+  put('p-charts',all.map(a=>`<div><h3>${E(a.c.nom)}</h3><p class="meta">${E(lab)}${a.t!=null?`, ${m==='stock'?'maximum':'objectif'} ${nf(a.t)} en pointillés`:''}</p>${a.v.some(v=>v!=null)?courbe(a,W,lo,hi):'<p class="empty" style="min-height:120px;margin-top:10px">La courbe des 8 dernières semaines apparaîtra dès la première saisie.</p>'}</div>`).join(''));
+  const R=[...S.prod].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+  put('p-rows',R.length?`<table><thead><tr>${HEAD.map((h,i)=>`<th${i<3?' class="name"':''}>${h}</th>`).join('')}<th></th></tr></thead><tbody>${R.slice(0,40).map(r=>`<tr><td class="name">${E(fd(r.date,{day:'2-digit',month:'2-digit',year:'numeric'}))}</td><td class="name">${E(cn(r.client))}</td><td class="name">${r.re?E(rn(r.re)):'Toutes équipes'}</td>${KEYS.map(k=>`<td>${nf(r[k])}</td>`).join('')}<td><button class="sm" data-a="edit" data-k="prod" data-id="${E(r.id)}">Modifier</button></td></tr>`).join('')}</tbody></table>${R.length>40?`<p class="meta">40 saisies affichées sur ${R.length} chargées (13 derniers mois).</p>`:''}`:'<p class="empty">Aucune saisie. Entrez vos chiffres jour par jour ou collez-les depuis Excel.</p>');
+  sim();
+}
+function courbe(a,W,lo,hi){
+  const w=280,h=170,x=i=>8+i*(w-52)/7,y=v=>h-26-(v-lo)/(hi-lo||1)*(h-46);
+  let p='',pen=false;a.v.forEach((v,i)=>{if(v==null){pen=false;return}p+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);pen=true});
+  const li=a.v.findLastIndex(v=>v!=null);
+  return`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${E(a.c.nom)}, 8 dernières semaines, dernière valeur ${nf(a.v[li])}"><line x1="0" x2="${w}" y1="${h-26}" y2="${h-26}" stroke="var(--line)"/>${a.t!=null?`<line x1="0" x2="${w}" y1="${y(a.t)}" y2="${y(a.t)}" stroke="var(--soft)" stroke-dasharray="4 4"/>`:''}<path d="${p}" fill="none" stroke="var(--acc)" stroke-width="2"/>${a.v.map((v,i)=>v==null?'':`<g><circle cx="${x(i)}" cy="${y(v)}" r="15" fill="transparent"/><circle cx="${x(i)}" cy="${y(v)}" r="4" fill="var(--acc)" stroke="var(--bg)" stroke-width="2"/><title>Semaine du ${fd(W[i])} : ${nf(v)}</title></g>`).join('')}<text x="${x(li)+8}" y="${y(a.v[li])+4}" style="fill:var(--ink);font-weight:600">${nf(a.v[li])}</text><text x="0" y="${h-6}">${fd(W[0])}</text><text x="${x(7)}" y="${h-6}" text-anchor="middle">${fd(W[7])}</text></svg>`}
+function simFill(){
+  const c=by('clients',$('s-c').value);if(!c)return;const K=lastN(c.id,30);
+  const wd=K.jours*(c.rythme==='h'?5:1);
+  const s=(id,v)=>$(id).value=v==null||!isFinite(v)?'':Math.round(v*100)/100;
+  s('s-r',K.recus!=null&&wd?K.recus/wd:null);s('s-s',K.stock);s('s-v',c.cStock);s('s-p',K.prod??c.cProd);
+  const re=S.team.filter(r=>r.prestas?.includes(c.id)&&r.prestas.length===1);s('s-e',re.length?re.reduce((t,r)=>t+(r.etp||0),0)||null:null);
+}
+function sim(){
+  const g=i=>parseFloat($(i).value),r=g('s-r'),k=g('s-s')||0,v=g('s-v')||0,j=g('s-j'),p=g('s-p'),h=g('s-h'),e=g('s-e');
+  if(!(r>=0&&j>0&&p>0&&h>0))return put('s-out','<p class="empty">Indiquez les dossiers reçus par jour et la productivité pour connaître les ETP nécessaires.</p>');
+  const cap=p*h,exc=Math.max(0,k-v),need=(r+exc/j)/cap,net=e*cap-r;
+  put('s-out',`<p class="big">${nf(need)} ETP</p><p>nécessaires pour absorber le flux et ${exc?`résorber ${nf(exc,0)} dossiers en ${nf(j,0)} jours ouvrés`:'maintenir le stock'}.</p><dl><dt>Pour tenir le flux seul</dt><dd>${nf(r/cap)} ETP</dd>${e>=0?`<dt>Écart avec vos ETP disponibles</dt><dd class="${e<need?'bad':'ok'}">${e-need>=0?'+':'−'}${nf(Math.abs(e-need))}</dd><dt>Avec vos ETP actuels</dt><dd>${!exc?(net>=0?'stock maintenu':`stock +${nf(-net,0)} par jour`):net>0?`résorbé en ${nf(Math.ceil(exc/net),0)} j`:`stock ${net<0?'+'+nf(-net,0)+' par jour':'non résorbé'}`}</dd>`:''}</dl>`);
+}
+
+function vClients(){
+  if(!by('clients',curClient))curClient=clients()[0]?.id||'';
+  const c=by('clients',curClient);
+  put('c-tabs',clients().map(x=>`<button id="ct-${E(x.id)}" data-a="client" data-id="${E(x.id)}" aria-pressed="${x.id===curClient}">${E(x.nom)}</button>`).join(''));
+  if(!c)return put('c-body','<p class="empty">Ajoutez votre première prestation.</p>');
+  const n=CAD.filter(x=>c.cad?.[x[0]]).length,re=team().filter(r=>r.prestas?.includes(c.id)),T=S.tasks.filter(t=>open(t)&&t.client===c.id).sort(cmp),I=S.incidents.filter(i=>i.statut!=='clos'&&i.client===c.id);
+  const tx=(l,v)=>`<div class="grp"><h3>${l}</h3><p style="white-space:pre-wrap;margin:0;overflow-wrap:anywhere" class="${v?'':'nd'}">${E(v||'À compléter')}</p></div>`;
+  put('c-body',`<div class="two"><div><div class="row between"><h2>${E(c.nom)}</h2><button data-a="edit" data-k="clients" data-id="${E(c.id)}">Modifier la fiche</button></div>${fiche(c).replace(/<h3>.*?<\/h3>/,'<p class="meta" style="margin:8px 0">Sur 7 jours</p>')}<dl><dt>Prochain COPIL</dt><dd>${c.copil?E(long(c.copil)):'à fixer'}</dd><dt>Responsables d'équipe</dt><dd>${re.length?E(re.map(r=>rn(r.id)).join(', ')):'à affecter'}</dd></dl>${tx('Interlocuteurs client',c.contact)}${tx('Périmètre et engagements',c.perim)}${tx('Notes',c.note)}</div>
+  <div><h2>Cadrage : ${n} sur ${CAD.length}</h2><div class="bar"><i style="width:${n/CAD.length*100}%"></i></div>${CAD.map(([k,l])=>`<label class="ck"><input type="checkbox" id="cad-${k}" data-cad="${k}"${c.cad?.[k]?' checked':''}>${E(l)}</label>`).join('')}</div></div>
+  <div class="two even" style="margin-top:32px"><div><div class="row between"><h2>Tâches ouvertes</h2><button class="sm" data-a="newc" data-k="tasks">Ajouter</button></div><div style="margin-top:12px">${T.length?ul(T):'<p class="empty">Aucune tâche ouverte.</p>'}</div></div><div><div class="row between"><h2>Incidents ouverts</h2><button class="sm" data-a="newc" data-k="incidents">Ajouter</button></div><div style="margin-top:12px">${I.length?incs(I):'<p class="empty">Aucun incident ouvert.</p>'}</div></div></div>`);
+}
+const incs=a=>`<ul class="list">${a.map(i=>`<li><div class="txt"><button class="t" data-a="edit" data-k="incidents" data-id="${E(i.id)}">${E(i.titre)}</button><p class="meta">${st(i.statut==='clos'?1:{1:3,2:2,3:0}[i.grav]??0,GRAV[i.grav]||'')} · ${E([ITYPE[i.type],cn(i.client),rn(i.qui),i.statut==='cours'?'plan en cours':i.statut==='clos'?'clos':'ouvert',i.echeance&&'échéance '+fd(i.echeance)].filter(Boolean).join(' · '))}</p>${i.action?`<p style="margin:4px 0 0;white-space:pre-wrap">${E(i.action)}</p>`:''}</div></li>`).join('')}</ul>`;
+function vInc(){
+  const o=S.incidents.filter(i=>i.statut!=='clos').sort((a,b)=>a.grav-b.grav||((a.echeance||'9')<(b.echeance||'9')?-1:1)),c=S.incidents.filter(i=>i.statut==='clos');
+  put('i-list',`${o.length?`<h2 style="margin-bottom:12px">${plur(o.length,'fiche ouverte','fiches ouvertes')}</h2>${incs(o)}`:'<p class="empty">Aucun incident, risque ou réclamation en cours. Déclarez-les ici avec un responsable, une échéance et un plan d’action.</p>'}${c.length?`<div class="grp"><h3>Clos</h3>${incs(c)}</div>`:''}`);
+}
+function vEquipe(){
+  put('e-list',team().map(r=>{const t=S.tasks.filter(x=>open(x)&&x.qui===r.id),l=t.filter(x=>x.due&&x.due<today()).length,p=S.points.filter(x=>x.re===r.id&&x.type==='re').sort((a,b)=>a.date<b.date?1:-1)[0];
+    return`<div><h3>${E(rn(r.id))}</h3><p class="meta">${r.prestas?.length?E(r.prestas.map(cn).join(', ')):'Prestations à affecter'}</p><dl><dt>Équipe</dt><dd>${r.etp!=null?nf(r.etp)+' ETP':'–'}</dd><dt>Tâches confiées</dt><dd>${t.length}${l?`<small class="bad">${l} en retard</small>`:''}</dd><dt>Dernier point</dt><dd>${p?E(fd(p.date)):'–'}</dd><dt>Prochain point</dt><dd>${r.prochain?E(fd(r.prochain)):'à fixer'}</dd></dl>${r.obj?`<p style="white-space:pre-wrap;overflow-wrap:anywhere">${E(r.obj)}</p>`:''}<div class="row" style="margin-top:12px"><button class="sm" data-a="edit" data-k="team" data-id="${E(r.id)}">${r.nom?'Modifier':'Compléter'}</button><button class="sm" data-a="retask" data-id="${E(r.id)}">Confier une tâche</button><button class="sm" data-a="repoint" data-id="${E(r.id)}">Noter un point</button></div></div>`}).join('')||'<p class="empty">Ajoutez vos responsables d’équipe.</p>');
+  const P=[...S.points].sort((a,b)=>a.date<b.date?1:-1),TY={re:'Point individuel',eq:"Réunion d'équipe",cl:'Échange client',dir:'Direction'};
+  put('e-points',P.length?`<ul class="list">${P.slice(0,100).map(p=>`<li><div class="txt"><button class="t" data-a="edit" data-k="points" data-id="${E(p.id)}">${E(fd(p.date))} · ${TY[p.type]||''}${p.re?' · '+E(rn(p.re)):''}${p.client?' · '+E(cn(p.client)):''}</button>${p.notes?`<p style="margin:4px 0;white-space:pre-wrap">${E(p.notes)}</p>`:''}${p.dec?`<p style="margin:4px 0;white-space:pre-wrap"><b>Décisions :</b> ${E(p.dec)}</p>`:''}</div></li>`).join('')}</ul>`:'<p class="empty">Aucun échange noté. Les actions saisies dans un échange deviennent automatiquement des tâches.</p>');
+}
+
+/* ---------- Synthèses ---------- */
+function texte(){
+  const k=$('y-k').value,T=today(),L=[],a=(...x)=>L.push(...x);
+  const ind=(c,n)=>{const s=sante(c,n);return[s,M.map(([m,l,u,f])=>`${l} : ${s.K[m]==null?'non renseigné':nf(s.K[m])+u}${c[f]!=null?` (${m==='stock'?'maximum':'objectif'} ${nf(c[f])}${u})`:''}`)]};
+  const I=S.incidents.filter(i=>i.statut!=='clos');
+  if(k==='brief'){
+    a('Bonjour à tous,','',`Voici le point du ${long(T)}.`,'','ÉTAT DES PRESTATIONS (7 derniers jours)');
+    for(const c of clients()){const[s,m]=ind(c,7);a(`- ${c.nom} : ${s.lab.toLowerCase()}${s.K.n?`. ${m.join(' ; ')}`:''}`)}
+    a('','PRIORITÉS');const p=S.tasks.filter(t=>open(t)&&!t.rec&&t.qui&&t.due&&t.due<=add(T,7)).sort(cmp);
+    a(...(p.length?p.map(t=>`- ${rn(t.qui)} : ${t.t}${t.client?` (${cn(t.client)})`:''}, pour le ${fd(t.due)}`):['- À compléter']));
+    if(I.length)a('','POINTS DE VIGILANCE',...I.map(i=>`- ${cn(i.client)} : ${i.titre} (${GRAV[i.grav].toLowerCase()})`));
+    a('','INFORMATIONS À RELAYER AUX ÉQUIPES','- À compléter','','Merci de me remonter vos points bloquants dans la journée.');
+  }else if(k==='hebdo'){
+    a(`Synthèse d'activité au ${fd(T,{day:'numeric',month:'long',year:'numeric'})}`,'');
+    for(const c of clients()){const[s,m]=ind(c,7);a(`${c.nom.toUpperCase()} : ${s.lab}`,`Volumes : ${nf(s.K.recus)} reçus, ${nf(s.K.traites)} traités`,...m,'Commentaire : à compléter','')}
+    a('INCIDENTS ET RISQUES OUVERTS',...(I.length?I.map(i=>`- [${GRAV[i.grav]}] ${cn(i.client)} : ${i.titre}${i.action?`. Plan : ${i.action.replace(/\n/g,' ')}`:''}`):['- Aucun']),'','RÉALISÉ CETTE SEMAINE');
+    const f=S.tasks.filter(t=>!open(t)&&!t.rec&&t.last>=monday(T));a(...(f.length?f.map(t=>`- ${t.t}`):['- À compléter']),'','DÉCISIONS OU ARBITRAGES ATTENDUS','- À compléter');
+  }else if(k==='copil'){
+    const c=by('clients',$('y-c').value);if(!c)return'';const[s,m]=ind(c,30),ci=S.incidents.filter(i=>i.client===c.id);
+    a(`Comité de pilotage ${c.nom}`,c.copil?long(c.copil):'Date à fixer','','1. ACTIVITÉ DES 30 DERNIERS JOURS',`Volumes : ${nf(s.K.recus)} reçus, ${nf(s.K.traites)} traités`,...m,'','2. ANALYSE DES ÉCARTS',...(s.out.length?s.out.map(x=>`- ${x[0].toUpperCase()+x.slice(1)} : à compléter`):[s.w?'- Aucun indicateur hors cible':'- À compléter']),'','3. INCIDENTS ET PLANS D’ACTION');
+    const v=ci.filter(i=>i.statut!=='clos');a(...(v.length?v.map(i=>`- ${i.titre} (${GRAV[i.grav].toLowerCase()})${i.action?` : ${i.action.replace(/\n/g,' ')}`:''}${i.echeance?`, échéance ${fd(i.echeance)}`:''}`):['- Aucun incident ouvert']),'','4. PERSPECTIVES ET VOLUMES ATTENDUS','- À compléter','','5. DÉCISIONS ATTENDUES DU CLIENT','- À compléter','','6. PROCHAIN COMITÉ','- À fixer');
+  }else if(k==='relance'){
+    let any=0;for(const r of team()){const t=S.tasks.filter(x=>open(x)&&x.qui===r.id&&(x.due&&x.due<=T||aRel(x))).sort(cmp);if(!t.length)continue;any=1;a(`Pour ${rn(r.id)}`,'Bonjour,','Peux-tu me faire un retour sur les points suivants ?',...t.map(x=>`- ${x.t}${x.client?` (${cn(x.client)})`:''}${x.due?`, prévu le ${fd(x.due)}`:''}`),'Merci.','')}
+    if(!any)a("Aucune tâche confiée à un RE n'est arrivée à échéance ou à relancer.");
+  }else a('Bonjour,','',`Merci de m'envoyer vos chiffres du ${long(wdBefore(T))} sous cette forme, une ligne par prestation :`,'',HEAD.join(';'),...clients().map(c=>`${fd(wdBefore(T),{day:'2-digit',month:'2-digit',year:'numeric'})};${c.nom};;;;;;;;`),'','Signalez aussi toute absence, tout incident ou retard de flux.');
+  return L.join('\n');
+}
+
+/* ---------- Pilotage de la page ---------- */
+const R={jour:vJour,taches:vTaches,production:vProd,prestations:vClients,equipe:vEquipe,incidents:vInc,syntheses:()=>{}};
+function render(){
+  $('date').textContent=fd(today(),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  document.querySelectorAll('[data-clients]').forEach(e=>opts(e,e.dataset.clients?cOpt(e.dataset.clients):clients().map(c=>[c.id,c.nom])));
+  R[view]();infoSv();
+}
+function go(){
+  const h=location.hash.slice(1);view=VIEWS.some(v=>v[0]===h)?h:'jour';
+  VIEWS.forEach(([v])=>$('v-'+v).hidden=v!==view);
+  $('nav').innerHTML=VIEWS.map(([v,l])=>`<a href="#${v}"${v===view?' aria-current="page"':''}>${l}</a>`).join('');
+  const n=$('nav').querySelector('[aria-current]');$('nav').scrollLeft=n.offsetLeft-$('nav').offsetLeft-60;
+  render();
+}
+const csv=rows=>'\ufeff'+rows.map(r=>r.map(v=>{let s=typeof v==='number'?String(v).replace('.',','):String(v??'');if(typeof v!=='number'&&/^[=+\-@]/.test(s))s="'"+s;return/[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}).join(';')).join('\r\n');
+const save=(n,rows)=>dls.save({filename:`${n}-${today()}.csv`,data:csv(rows)}).then(()=>toast('Fichier exporté')).catch(e=>{if(e?.code!=='declined')toast("L'export n'a pas abouti.")});
+/* ---------- Sauvegarde par fichier ---------- */
+const photo=()=>Object.fromEntries(COLS.map(c=>[c,lire(c)]));
+const poser=d=>COLS.forEach(c=>ecrire(c,d[c]||{}));
+function infoSv(){
+  const d=localStorage.getItem(PFX+'sauvegarde'),vide=COLS.every(c=>!S[c].length);
+  $('sv-i').textContent=vide?'Données enregistrées dans ce navigateur uniquement.':!d?'Aucune sauvegarde pour le moment.':d<add(today(),-6)?`Dernière sauvegarde le ${fd(d)} : pensez à en refaire une.`:`Dernière sauvegarde : ${fd(d)}`;
+}
+const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+async function recharger(f){
+  let j;try{j=JSON.parse(await f.text())}catch{}
+  if(!obj(j)||j.app!=='pilotage-roa'||!obj(j.donnees)||!COLS.every(c=>j.donnees[c]===undefined||obj(j.donnees[c])&&Object.values(j.donnees[c]).every(obj)))return toast("Ce fichier n'est pas une sauvegarde de Pilotage ROA. Rien n'a été modifié.");
+  const avant=photo(),n=COLS.reduce((s,c)=>s+Object.keys(j.donnees[c]||{}).length,0);
+  try{poser(j.donnees)}catch{try{poser(avant)}catch{}return toast("Espace de stockage insuffisant : rien n'a été modifié.")}
+  toast(`Sauvegarde du ${fd(j.date)} rechargée : ${plur(n,'élément')}`,()=>poser(avant));
+}
+$('sv-f').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)recharger(f)});
+const jd=s=>s?s.split('-').reverse().join('/'):'';
+const A={
+  new:d=>openForm(d.k),edit:d=>openForm(d.k,d.id),newc:d=>openForm(d.k,'',{client:curClient}),
+  retask:d=>openForm('tasks','',{qui:d.id}),repoint:d=>openForm('points','',{re:d.id,type:'re'}),
+  altask:d=>{const a=alertes()[d.i];if(a?.task)openForm('tasks','',a.task)},
+  bkp:()=>{telecharger({filename:`sauvegarde-pilotage-roa-${today()}.json`,data:JSON.stringify({app:'pilotage-roa',version:1,date:today(),donnees:photo()})});try{localStorage.setItem(PFX+'sauvegarde',today())}catch{}infoSv();toast('Sauvegarde envoyée dans vos téléchargements')},
+  rst:()=>$('sv-f').click(),
+  close:()=>$('dlg').close(),undo:()=>{const u=undo;$('toast').hidden=true;undo=null;u?.()},
+  fin:d=>finish(by('tasks',d.id)),
+  snooze:d=>{const t=by('tasks',d.id),n=wdFrom(add(t.due&&t.due>today()?t.due:today(),1)),o=t.due||'';quiet(write('tasks/'+t.id,'update',{due:n}).then(()=>toast(`Reportée à ${long(n)}`,()=>quiet(write('tasks/'+t.id,'update',{due:o})))))},
+  del:d=>{const o=bare(by(d.k,d.id));quiet(write(d.k+'/'+d.id,'delete').then(()=>{$('dlg').close();toast('Supprimé',()=>quiet(write(d.k+'/'+d.id,'set',o)))}))},
+  client:d=>{curClient=d.id;if(view!=='prestations')location.hash='prestations';else render()},
+  relf:d=>{const t=by('tasks',d.id),n=plusO(today(),2),o={statut:t.statut,rel:t.rel||'',reln:t.reln||0,rell:t.rell||''};quiet(write('tasks/'+t.id,'update',{statut:'att',rel:n,reln:o.reln+1,rell:today()}).then(()=>toast(`Relance notée. Prochaine : ${long(n)}`,()=>quiet(write('tasks/'+t.id,'update',o)))))},
+  prep:async(d,b)=>{b.disabled=true;const c=by('clients',d.id),T=today(),pre=`copil-${c.id}-`,neuf=[];
+    const old=S.tasks.filter(t=>open(t)&&t.id.startsWith(pre)&&t.id.slice(pre.length,pre.length+10)>T&&!t.id.startsWith(pre+c.copil)).map(t=>[t.id,bare(t)]);
+    const annule=async()=>{for(const i of neuf)await write('tasks/'+i,'delete');for(const[i,x]of old)await write('tasks/'+i,'set',x)};
+    try{for(const[i,[j,l,h]]of PREP.entries()){
+      let due=c.copil;for(let k=0;k<Math.abs(j);k++)due=j<0?wdBefore(due):wdFrom(add(due,1));if(due<T)due=wdFrom(T);
+      const id=`${pre}${c.copil}-${i}`;await write('tasks/'+id,'set',{t:`COPIL ${c.nom} : ${l}`,due,rel:'',client:c.id,qui:'',prio:h?'1':'2',statut:'a',rec:'',note:`COPIL du ${fd(c.copil)}`,cree:T});neuf.push(id)}
+      for(const[i]of old)await write('tasks/'+i,'delete');
+      toast(`${neuf.length} tâches créées pour le COPIL ${c.nom}`,()=>quiet(annule()))}catch{b.disabled=false}},
+  paste:()=>openPaste(),
+  rout:async(d,b)=>{b.disabled=true;const T=today();try{for(const[i,[t,rec,wd,md]]of ROUT.entries()){
+    const x={t,rec,wd:wd||0,md:md||1,client:'',qui:'',prio:'2',statut:'a',note:'',cree:T};
+    x.due=rec==='j'?wdFrom(T):nextOcc({...x,due:''});
+    await write('tasks/routine-'+i,'set',x)}toast(`${ROUT.length} routines installées`)}catch{b.disabled=false}},
+  gen:()=>{$('out').value=texte()},
+  copy:()=>{const v=$('out').value;if(!v)return toast("Générez d'abord un texte.");navigator.clipboard.writeText(v).then(()=>toast('Texte copié')).catch(()=>{$('out').select();toast('Texte sélectionné : faites Ctrl+C.')})},
+  csvp:()=>save('production',[HEAD,...S.prod.map(r=>[jd(r.date),cn(r.client),r.re?rn(r.re):'',...KEYS.map(k=>r[k])])]),
+  csvt:()=>save('taches',[['Tâche','Échéance','Relance','Prestation','Responsable','Priorité','Statut','Répétition','Notes'],...S.tasks.map(t=>[t.t,jd(t.due),jd(t.rel),cn(t.client),rn(t.qui),PRIO[t.prio],STAT[t.statut],REC[t.rec||''],t.note])])
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a]?.(b.dataset,b)});
+document.addEventListener('change',e=>{const k=e.target.dataset?.cad;if(k){const v=e.target.checked;write('clients/'+curClient,'update',{cad:{[k]:v}}).catch(()=>{e.target.checked=!v})}});
+$('form').addEventListener('submit',e=>{e.preventDefault();$('ferr').textContent='';submit()});
+$('form').addEventListener('input',e=>{if(e.target.id==='f_paste')showPaste()});
+$('dlg').addEventListener('close',()=>{dlg=null;$('form').innerHTML=''});
+$('quick').addEventListener('submit',e=>{e.preventDefault();const t=$('q-t').value.trim();if(!t)return;const b=e.submitter||$('quick').querySelector('button');b.disabled=true;
+  write('tasks/'+uid(),'set',{t,due:$('q-d').value||wdFrom(today()),client:$('q-c').value,qui:'',prio:'2',statut:'a',rec:'',note:'',cree:today()}).then(()=>{$('q-t').value='';$('q-d').value='';toast('Tâche ajoutée')}).catch(()=>{}).finally(()=>{b.disabled=false;$('q-t').focus()})});
+['f-q','f-c','f-w','f-s','p-n','p-m'].forEach(i=>$(i).addEventListener('input',render));
+$('s-c').addEventListener('input',()=>{simFill();sim()});['s-r','s-s','s-v','s-j','s-p','s-h','s-e'].forEach(i=>$(i).addEventListener('input',sim));
+addEventListener('hashchange',go);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+setInterval(render,6e4);
+
+/* Conserve la saisie en cours quand la page est mise à jour */
+const KEEP=['q-t','q-d','q-c','f-q','f-c','f-w','f-s','p-n','p-m','s-c','s-r','s-s','s-v','s-j','s-p','s-h','s-e','y-k','y-c','out'];
+const hot=window.claude?.hot;let pend=null;
+hot?.snapshot?.(()=>({curClient,f:KEEP.map(i=>[i,$(i).value]),dlg:dlg&&{...dlg,vals:dlg.k==='paste'?$('f_paste').value:readForm()}}));
+function reopen(){if(!pend||!COLS.every(c=>loaded[c]))return;const p=pend;pend=null;p.k==='paste'?openPaste(p.vals):openForm(p.k,p.id,p.preset,p.vals)}
+async function start(d={}){
+  curClient=d.curClient||'';(d.f||[]).forEach(([i,v])=>{const e=$(i);if(!e)return;e.value=v;if(e.tagName==='SELECT'&&e.value!==v)e._want=v});pend=d.dlg||null;
+  go();
+  const t=setTimeout(()=>{$('banner').textContent="Vos données ne répondent pas encore. Rechargez la page."},10000);
+  dls={save:telecharger};document.querySelectorAll('.dl').forEach(b=>b.hidden=false);
+  try{localStorage.setItem(PFX+'test','1');localStorage.removeItem(PFX+'test');db=local;navigator.storage?.persist?.().catch(()=>{})}catch{}
+  if(!db){clearTimeout(t);$('banner').textContent="Ce navigateur bloque l'enregistrement des données. Quittez la navigation privée ou autorisez les données de ce site : rien ne sera enregistré ici.";return}
+  const live={};
+  for(const c of COLS){
+    const q=c==='prod'?db.collection(c).where('date','>=',add(today(),-400)):db.collection(c);
+    q.onSnapshot(s=>{S[c]=s.docs.map(x=>({...x.data(),id:x.id}));loaded[c]=true;if(!s.metadata.fromCache)live[c]=1;
+      if(COLS.every(k=>live[k])){clearTimeout(t);$('banner').textContent=''}
+      render();reopen()},()=>{clearTimeout(t);$('banner').textContent="La connexion à vos données est interrompue. Rechargez la page avant de continuer."});
+  }
+}
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
