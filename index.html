@@ -75,7 +75,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none;ma
 label{display:block;font-size:14px;font-weight:600}
 label>input,label>select,label>textarea{margin-top:4px;font-weight:400;font-size:16px}
 label.ck{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:400;font-size:16px}
-label.ck:has(:checked){color:var(--soft)}
+#c-body label.ck:has(:checked){color:var(--soft)}
 .quick{display:grid;grid-template-columns:minmax(0,1fr) 170px 190px auto;gap:10px}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end;align-content:start}
 ul{list-style:none;margin:0;padding:0}
@@ -85,6 +85,7 @@ ul{list-style:none;margin:0;padding:0}
 .list button.t{all:unset;cursor:pointer;font-weight:600;overflow-wrap:anywhere}
 .list button.t:hover{color:var(--acc)}.list button.t:focus-visible{outline:3px solid var(--acc)}
 .meta{color:var(--soft);font-size:14px;margin:0}
+fieldset label.ck{min-height:40px}fieldset:has(.ck){display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 14px}legend{margin-bottom:4px}
 .tags{display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;margin-top:4px}
 .tags>span{display:inline-flex;gap:5px;align-items:center}
 .tags .ic{width:15px;height:15px}
@@ -285,6 +286,9 @@ const rn=id=>!id?'Moi':(r=>r?r.nom||r.ph||'RE sans nom':'RE supprimé')(by('team
 const clients=()=>[...S.clients].sort((a,b)=>(a.ordre??99)-(b.ordre??99));
 const team=()=>[...S.team].sort((a,b)=>(a.ordre??99)-(b.ordre??99));
 const open=t=>t.statut!=='f';
+/* Responsables d'une tâche : '' (moi), un identifiant, ou une liste d'identifiants */
+const quis=t=>[].concat(t.qui||[]);
+const qn=t=>quis(t).length?quis(t).map(rn).join(', '):'Moi';
 /* Relance : à sa date, ou à l'échéance si la tâche attend un retour sans date de relance */
 const aRel=t=>open(t)&&(t.rel?t.rel<=today():t.statut==='att'&&!!t.due&&t.due<=today());
 const plusO=(s,n)=>{while(n-->0)s=wdFrom(add(s,1));return s};
@@ -372,10 +376,10 @@ const O=o=>Object.entries(o);
 const cOpt=(l='Toutes prestations')=>[['',l],...clients().map(c=>[c.id,c.nom])];
 const rOpt=(l='Moi')=>[['',l],...team().map(r=>[r.id,rn(r.id)])];
 const F={
-  tasks:{n:['Nouvelle tâche','Modifier la tâche'],d:()=>({prio:'2',statut:'a',rec:'',due:wdFrom(today())}),f:()=>[['t','Tâche','text',1,1],['due','Échéance','date'],['rel','Relancer le','date'],['prio','Priorité','sel',0,0,O(PRIO)],['client','Prestation','sel',0,0,cOpt()],['qui','Responsable','sel',0,0,rOpt()],['statut','Statut','sel',0,0,O(STAT)],['rec','Répétition','sel',0,0,[['',REC['']],...O(REC).filter(x=>x[0])]],['note','Notes','area',1]]},
+  tasks:{n:['Nouvelle tâche','Modifier la tâche'],d:()=>({prio:'2',statut:'a',rec:'',due:wdFrom(today())}),f:()=>[['t','Tâche','text',1,1],['due','Échéance','date'],['rel','Relancer le','date'],['prio','Priorité','sel',0,0,O(PRIO)],['client','Prestation','sel',0,0,cOpt()],['statut','Statut','sel',0,0,O(STAT)],['rec','Répétition','sel',0,0,[['',REC['']],...O(REC).filter(x=>x[0])]],['qui','Responsables (aucun coché : la tâche est pour moi)','checks',1,0,team().map(r=>[r.id,rn(r.id),(r.prestas||[]).map(cn).join(', ')])],['note','Notes','area',1]]},
   prod:{n:['Saisir la production','Modifier la saisie'],d:()=>({date:wdBefore(today())}),f:()=>[['date','Jour (ou dernier jour de la semaine)','date',0,1],['client','Prestation','sel',0,1,cOpt('Choisir')],['re','Équipe de','sel',1,0,rOpt('Toute la prestation')],['recus','Dossiers reçus','num'],['traites','Dossiers traités','num'],['delai','Dont traités dans le délai','num'],['stock','Stock en fin de journée','num'],['heures','Heures productives','num'],['controles','Dossiers contrôlés','num'],['conformes','Dont conformes','num']]},
   clients:{n:['Ajouter une prestation','Modifier la prestation'],d:()=>({rythme:'j'}),f:()=>[['nom','Nom','text',1,1],['cProd','Objectif productivité (dossiers/h)','num'],['cQual','Objectif qualité (%)','num'],['cDelai','Objectif respect des délais (%)','num'],['cStock','Stock maximum','num'],['rythme','Rythme de saisie','sel',0,0,[['j','Quotidien'],['h','Hebdomadaire']]],['copil','Prochain COPIL','date'],['contact','Interlocuteurs client','area',1],['perim','Périmètre et engagements','area',1],['note','Notes','area',1]]},
-  team:{n:["Ajouter un responsable d'équipe","Modifier le responsable d'équipe"],d:()=>({}),f:()=>[['nom','Nom','text',1],['etp',"ETP de l'équipe",'num'],['prochain','Prochain point individuel','date'],['prestas','Prestations suivies','checks',1],['obj','Objectifs et axes de travail','area',1]]},
+  team:{n:["Ajouter un responsable d'équipe","Modifier le responsable d'équipe"],d:()=>({}),f:()=>[['nom','Nom','text',1],['etp',"ETP de l'équipe",'num'],['prochain','Prochain point individuel','date'],['prestas','Prestations suivies','checks',1,0,clients().map(c=>[c.id,c.nom])],['obj','Objectifs et axes de travail','area',1]]},
   incidents:{n:['Déclarer un incident ou un risque','Modifier la fiche'],d:()=>({type:'i',grav:'2',statut:'ouvert',ouvert:today()}),f:()=>[['titre','Intitulé','text',1,1],['type','Nature','sel',0,0,O(ITYPE)],['grav','Gravité','sel',0,0,O(GRAV)],['client','Prestation','sel',0,0,cOpt()],['qui','Responsable','sel',0,0,rOpt()],['ouvert','Ouvert le','date'],['echeance','Échéance','date'],['statut','Statut','sel',1,0,[['ouvert','Ouvert'],['cours','Plan en cours'],['clos','Clos']]],['cause','Cause et impact','area',1],['action',"Plan d'action",'area',1]]},
   points:{n:['Noter un échange',"Modifier l'échange"],d:()=>({date:today(),type:'re'}),f:n=>[['date','Date','date',0,1],['type','Type','sel',0,0,[['re','Point individuel RE'],['eq',"Réunion d'équipe"],['cl','Échange client'],['dir','Direction']]],['re','Avec','sel',0,0,rOpt('Aucun RE en particulier')],['client','Prestation','sel',0,0,cOpt()],['notes','Points abordés','area',1],['dec','Décisions','area',1],...(n?[['acts','Actions à suivre, une par ligne (créées dans vos tâches)','area',1],['next','Prochaine rencontre','date']]:[])]}
 };
@@ -385,7 +389,7 @@ function openForm(k,id='',preset={},vals){
   const v=(n)=>vals&&n in vals?vals[n]:o[n];
   $('form').innerHTML=`<h2 id="dlg-h">${E(d.n[id?1:0])}</h2>`+d.f(!id).map(([n,l,t,w,req,opt])=>{
     const c=w?' class="w"':'',a=`id="f_${n}" name="${n}"`,x=v(n)??'';
-    if(t==='checks')return`<fieldset${c}><legend>${E(l)}</legend>${clients().map(p=>`<label class="ck"><input type="checkbox" id="k_${E(p.id)}" name="${n}" value="${E(p.id)}"${(x||[]).includes(p.id)?' checked':''}>${E(p.nom)}</label>`).join('')}</fieldset>`;
+    if(t==='checks')return`<fieldset${c}><legend>${E(l)}</legend>${opt.length?opt.map(([q,m,z])=>`<label class="ck"><input type="checkbox" id="k_${E(q)}" name="${n}" value="${E(q)}"${[].concat(x||[]).includes(q)?' checked':''}><span>${E(m)}${z?` <small class="meta">${E(z)}</small>`:''}</span></label>`).join(''):'<p class="meta">Aucun choix pour le moment.</p>'}</fieldset>`;
     return`<label${c}>${E(l)}${t==='area'?`<textarea ${a} rows="3">${E(x)}</textarea>`:t==='sel'?`<select ${a}>${opt.map(([q,m])=>`<option value="${E(q)}"${String(x)===q?' selected':''}>${E(m)}</option>`).join('')}</select>`:`<input ${a} type="${t==='num'?'number':t}"${t==='num'?' min="0" step="any" inputmode="decimal"':''} value="${E(x)}"${req?' required':''} autocomplete="off">`}</label>`}).join('')+
     `<p class="err" id="ferr" role="alert"></p><div class="row end"><button class="go">Enregistrer</button><button type="button" data-a="close">Annuler</button>${id?`<button type="button" class="lnk bad" data-a="del" data-k="${k}" data-id="${E(id)}">Supprimer</button>`:''}</div>`;
   if(!$('dlg').open)$('dlg').showModal();
@@ -420,6 +424,7 @@ async function submit(){
   }
   if(k==='tasks'){
     const p=id?by(k,id):null;
+    if(o.qui.length<2)o.qui=o.qui[0]||'';
     if(o.rec&&!o.due)o.due=wdFrom(today());
     if(o.rec&&(!p||p.due!==o.due||p.rec!==o.rec)){o.wd=D(o.due).getDay();o.md=D(o.due).getDate()}
     if(o.statut==='f'&&p?.statut!=='f')o.last=today();
@@ -485,7 +490,7 @@ const cmp=(a,b)=>(a.due||'9')<(b.due||'9')?-1:(a.due||'9')>(b.due||'9')?1:(a.pri
 function tache(t,r){
   const T=today(),f=!open(t),late=!f&&t.due&&t.due<T;
   const d=fd(f?t.last:t.due,{weekday:'short',day:'numeric',month:'short'}),g=(i,x,c='')=>`<span${c&&` class="${c}"`}>${i&&ic(i)}${E(x)}</span>`;
-  const m=[t.prio==='1'&&!f&&g('','Haute','hot'),f?g('cal','Fait le '+d):t.due&&g('cal',(late?'En retard, ':'')+d,late?'bad':''),t.client&&`<span class="chip" style="--c:${cc(t.client)}">${E(cn(t.client))}</span>`,t.qui&&`<span>${av(t.qui)}${E(rn(t.qui))}</span>`,t.rec&&g('rep',REC[t.rec]),t.statut==='att'&&g('att',STAT.att),t.statut==='c'&&g('',STAT.c),!f&&t.rel&&t.rel>T&&g('rel','Relance le '+fd(t.rel)),!f&&t.reln&&g('rel',`Relancée ${t.reln} fois, dernière le ${fd(t.rell)}`)].filter(Boolean);
+  const m=[t.prio==='1'&&!f&&g('','Haute','hot'),f?g('cal','Fait le '+d):t.due&&g('cal',(late?'En retard, ':'')+d,late?'bad':''),t.client&&`<span class="chip" style="--c:${cc(t.client)}">${E(cn(t.client))}</span>`,...quis(t).map(q=>`<span>${av(q)}${E(rn(q))}</span>`),t.rec&&g('rep',REC[t.rec]),t.statut==='att'&&g('att',STAT.att),t.statut==='c'&&g('',STAT.c),!f&&t.rel&&t.rel>T&&g('rel','Relance le '+fd(t.rel)),!f&&t.reln&&g('rel',`Relancée ${t.reln} fois, dernière le ${fd(t.rell)}`)].filter(Boolean);
   return`<li><button class="done${f?' on':''}" data-a="fin" data-id="${E(t.id)}" aria-label="${f?'Rouvrir':'Terminer'} : ${E(t.t)}"><i>✓</i></button><div class="txt"><button class="t" data-a="edit" data-k="tasks" data-id="${E(t.id)}">${E(t.t)}</button><p class="meta tags">${m.join('')}</p></div>${f?'':r?`<button class="sm" data-a="relf" data-id="${E(t.id)}" aria-label="Relance faite : ${E(t.t)}">Relance faite</button>`:`<button class="sm" data-a="snooze" data-id="${E(t.id)}" aria-label="Reporter au prochain jour ouvré : ${E(t.t)}">Reporter</button>`}</li>`}
 const ul=(a,r)=>`<ul class="list">${a.map(t=>tache(t,r)).join('')}</ul>`;
 
@@ -513,7 +518,7 @@ function fiche(c){
 function vTaches(){
   opts($('f-w'),[['','Tous les responsables'],['moi','Moi'],...team().map(r=>[r.id,rn(r.id)])]);
   const q=norm($('f-q').value),c=$('f-c').value,w=$('f-w').value,s=$('f-s').value,T=today();
-  const L=S.tasks.filter(t=>(s==='f'?!open(t):open(t))&&(s!=='att'||t.statut==='att')&&(s!=='rel'||aRel(t))&&(s!=='h'||t.prio==='1')&&(s!=='rec'||t.rec)&&(!c||t.client===c)&&(!w||(w==='moi'?!t.qui:t.qui===w))&&(!q||norm(t.t+(t.note||'')).includes(q))).sort(cmp);
+  const L=S.tasks.filter(t=>(s==='f'?!open(t):open(t))&&(s!=='att'||t.statut==='att')&&(s!=='rel'||aRel(t))&&(s!=='h'||t.prio==='1')&&(s!=='rec'||t.rec)&&(!c||t.client===c)&&(!w||(w==='moi'?!quis(t).length:quis(t).includes(w)))&&(!q||norm(t.t+(t.note||'')).includes(q))).sort(cmp);
   if(s==='f')return put('t-list',L.length?ul(L.sort((a,b)=>(b.last||'')<(a.last||'')?-1:1).slice(0,200)):'<p class="empty">Aucune tâche terminée.</p>');
   if(s==='rel')return put('t-list',L.length?ul(L,1):'<p class="empty">Aucune relance à faire aujourd’hui.</p>');
   const g=[['En retard',t=>t.due&&t.due<T],["Aujourd'hui",t=>t.due===T],['Dans les 7 jours',t=>t.due>T&&t.due<=add(T,7)],['Plus tard',t=>t.due>add(T,7)],['Sans échéance',t=>!t.due]];
@@ -571,7 +576,7 @@ function vInc(){
   put('i-list',`${o.length?`<h2 style="margin-bottom:12px">${plur(o.length,'fiche ouverte','fiches ouvertes')}</h2>${incs(o)}`:'<p class="empty">Aucun incident, risque ou réclamation en cours. Déclarez-les ici avec un responsable, une échéance et un plan d’action.</p>'}${c.length?`<div class="grp"><h3>Clos</h3>${incs(c)}</div>`:''}`);
 }
 function vEquipe(){
-  put('e-list',team().map(r=>{const t=S.tasks.filter(x=>open(x)&&x.qui===r.id),l=t.filter(x=>x.due&&x.due<today()).length,p=S.points.filter(x=>x.re===r.id&&x.type==='re').sort((a,b)=>a.date<b.date?1:-1)[0];
+  put('e-list',team().map(r=>{const t=S.tasks.filter(x=>open(x)&&quis(x).includes(r.id)),l=t.filter(x=>x.due&&x.due<today()).length,p=S.points.filter(x=>x.re===r.id&&x.type==='re').sort((a,b)=>a.date<b.date?1:-1)[0];
     return`<div class="eq" style="--c:${rc(r.id)}"><h3>${av(r.id)}${E(rn(r.id))}</h3><p class="meta">${r.prestas?.length?E(r.prestas.map(cn).join(', ')):'Prestations à affecter'}</p><dl><dt>Équipe</dt><dd>${r.etp!=null?nf(r.etp)+' ETP':'–'}</dd><dt>Tâches confiées</dt><dd>${t.length}${l?`<small class="bad">${l} en retard</small>`:''}</dd><dt>Dernier point</dt><dd>${p?E(fd(p.date)):'–'}</dd><dt>Prochain point</dt><dd>${r.prochain?E(fd(r.prochain)):'à fixer'}</dd></dl>${r.obj?`<p style="white-space:pre-wrap;overflow-wrap:anywhere">${E(r.obj)}</p>`:''}<div class="row" style="margin-top:12px"><button class="sm" data-a="edit" data-k="team" data-id="${E(r.id)}">${r.nom?'Modifier':'Compléter'}</button><button class="sm" data-a="retask" data-id="${E(r.id)}">Confier une tâche</button><button class="sm" data-a="repoint" data-id="${E(r.id)}">Noter un point</button></div></div>`}).join('')||'<p class="empty">Ajoutez vos responsables d’équipe.</p>');
   const P=[...S.points].sort((a,b)=>a.date<b.date?1:-1),TY={re:'Point individuel',eq:"Réunion d'équipe",cl:'Échange client',dir:'Direction'};
   put('e-points',P.length?`<ul class="list">${P.slice(0,100).map(p=>`<li><div class="txt"><button class="t" data-a="edit" data-k="points" data-id="${E(p.id)}">${E(fd(p.date))} · ${TY[p.type]||''}${p.re?' · '+E(rn(p.re)):''}${p.client?' · '+E(cn(p.client)):''}</button>${p.notes?`<p style="margin:4px 0;white-space:pre-wrap">${E(p.notes)}</p>`:''}${p.dec?`<p style="margin:4px 0;white-space:pre-wrap"><b>Décisions :</b> ${E(p.dec)}</p>`:''}</div></li>`).join('')}</ul>`:'<p class="empty">Aucun échange noté. Les actions saisies dans un échange deviennent automatiquement des tâches.</p>');
@@ -585,8 +590,8 @@ function texte(){
   if(k==='brief'){
     a('Bonjour à tous,','',`Voici le point du ${long(T)}.`,'','ÉTAT DES PRESTATIONS (7 derniers jours)');
     for(const c of clients()){const[s,m]=ind(c,7);a(`- ${c.nom} : ${s.lab.toLowerCase()}${s.K.n?`. ${m.join(' ; ')}`:''}`)}
-    a('','PRIORITÉS');const p=S.tasks.filter(t=>open(t)&&!t.rec&&t.qui&&t.due&&t.due<=add(T,7)).sort(cmp);
-    a(...(p.length?p.map(t=>`- ${rn(t.qui)} : ${t.t}${t.client?` (${cn(t.client)})`:''}, pour le ${fd(t.due)}`):['- À compléter']));
+    a('','PRIORITÉS');const p=S.tasks.filter(t=>open(t)&&!t.rec&&quis(t).length&&t.due&&t.due<=add(T,7)).sort(cmp);
+    a(...(p.length?p.map(t=>`- ${qn(t)} : ${t.t}${t.client?` (${cn(t.client)})`:''}, pour le ${fd(t.due)}`):['- À compléter']));
     if(I.length)a('','POINTS DE VIGILANCE',...I.map(i=>`- ${cn(i.client)} : ${i.titre} (${GRAV[i.grav].toLowerCase()})`));
     a('','INFORMATIONS À RELAYER AUX ÉQUIPES','- À compléter','','Merci de me remonter vos points bloquants dans la journée.');
   }else if(k==='hebdo'){
@@ -599,7 +604,7 @@ function texte(){
     a(`Comité de pilotage ${c.nom}`,c.copil?long(c.copil):'Date à fixer','','1. ACTIVITÉ DES 30 DERNIERS JOURS',`Volumes : ${nf(s.K.recus)} reçus, ${nf(s.K.traites)} traités`,...m,'','2. ANALYSE DES ÉCARTS',...(s.out.length?s.out.map(x=>`- ${x[0].toUpperCase()+x.slice(1)} : à compléter`):[s.w?'- Aucun indicateur hors cible':'- À compléter']),'','3. INCIDENTS ET PLANS D’ACTION');
     const v=ci.filter(i=>i.statut!=='clos');a(...(v.length?v.map(i=>`- ${i.titre} (${GRAV[i.grav].toLowerCase()})${i.action?` : ${i.action.replace(/\n/g,' ')}`:''}${i.echeance?`, échéance ${fd(i.echeance)}`:''}`):['- Aucun incident ouvert']),'','4. PERSPECTIVES ET VOLUMES ATTENDUS','- À compléter','','5. DÉCISIONS ATTENDUES DU CLIENT','- À compléter','','6. PROCHAIN COMITÉ','- À fixer');
   }else if(k==='relance'){
-    let any=0;for(const r of team()){const t=S.tasks.filter(x=>open(x)&&x.qui===r.id&&(x.due&&x.due<=T||aRel(x))).sort(cmp);if(!t.length)continue;any=1;a(`Pour ${rn(r.id)}`,'Bonjour,','Peux-tu me faire un retour sur les points suivants ?',...t.map(x=>`- ${x.t}${x.client?` (${cn(x.client)})`:''}${x.due?`, prévu le ${fd(x.due)}`:''}`),'Merci.','')}
+    let any=0;for(const r of team()){const t=S.tasks.filter(x=>open(x)&&quis(x).includes(r.id)&&(x.due&&x.due<=T||aRel(x))).sort(cmp);if(!t.length)continue;any=1;a(`Pour ${rn(r.id)}`,'Bonjour,','Peux-tu me faire un retour sur les points suivants ?',...t.map(x=>`- ${x.t}${x.client?` (${cn(x.client)})`:''}${x.due?`, prévu le ${fd(x.due)}`:''}`),'Merci.','')}
     if(!any)a("Aucune tâche confiée à un RE n'est arrivée à échéance ou à relancer.");
   }else a('Bonjour,','',`Merci de m'envoyer vos chiffres du ${long(wdBefore(T))} sous cette forme, une ligne par prestation :`,'',HEAD.join(';'),...clients().map(c=>`${fd(wdBefore(T),{day:'2-digit',month:'2-digit',year:'numeric'})};${c.nom};;;;;;;;`),'','Signalez aussi toute absence, tout incident ou retard de flux.');
   return L.join('\n');
@@ -666,7 +671,7 @@ const A={
   gen:()=>{$('out').value=texte()},
   copy:()=>{const v=$('out').value;if(!v)return toast("Générez d'abord un texte.");navigator.clipboard.writeText(v).then(()=>toast('Texte copié')).catch(()=>{$('out').select();toast('Texte sélectionné : faites Ctrl+C.')})},
   csvp:()=>save('production',[HEAD,...S.prod.map(r=>[jd(r.date),cn(r.client),r.re?rn(r.re):'',...KEYS.map(k=>r[k])])]),
-  csvt:()=>save('taches',[['Tâche','Échéance','Relance','Prestation','Responsable','Priorité','Statut','Répétition','Notes'],...S.tasks.map(t=>[t.t,jd(t.due),jd(t.rel),cn(t.client),rn(t.qui),PRIO[t.prio],STAT[t.statut],REC[t.rec||''],t.note])])
+  csvt:()=>save('taches',[['Tâche','Échéance','Relance','Prestation','Responsable','Priorité','Statut','Répétition','Notes'],...S.tasks.map(t=>[t.t,jd(t.due),jd(t.rel),cn(t.client),qn(t),PRIO[t.prio],STAT[t.statut],REC[t.rec||''],t.note])])
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)A[b.dataset.a]?.(b.dataset,b)});
 document.addEventListener('change',e=>{const k=e.target.dataset?.cad;if(k){const v=e.target.checked;write('clients/'+curClient,'update',{cad:{[k]:v}}).catch(()=>{e.target.checked=!v})}});
