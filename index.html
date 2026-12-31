@@ -136,7 +136,8 @@ fieldset{border:0;padding:0;margin:0}legend{font-size:14px;font-weight:600;paddi
 #toast{position:fixed;inset:auto 16px 16px;margin:auto;width:fit-content;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);padding:8px 18px;border-radius:14px;display:flex;gap:14px;align-items:center;z-index:9;min-height:52px;box-shadow:0 10px 40px #0005}
 #toast[hidden]{display:none}#toast button{background:none;color:inherit;border-color:currentColor}
 #banner{background:var(--pane);padding-block:12px}#banner:empty{display:none}
-#out{min-height:460px;line-height:1.6;padding:20px 22px;border-radius:16px;box-shadow:var(--shadow)}
+.perso{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 18px}.perso summary{cursor:pointer;font-weight:600;padding:12px 0}.perso .filters{padding-bottom:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+#out{min-height:620px;line-height:1.6;padding:20px 22px;border-radius:16px;box-shadow:var(--shadow)}
 [hidden]{display:none!important}
 @media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}.quick{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.quick>:first-child{grid-column:1/-1}.quick button{grid-column:1/-1}}
 @media(max-width:480px){dialog form{grid-template-columns:minmax(0,1fr)}.list>li{flex-wrap:wrap}.list .txt{flex:1 1 60%}#anneau span{display:none}.two>div,.four>div,#t-list .grp{padding:18px 16px}}
@@ -174,7 +175,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-size:14px;font-weight:600;paddi
     <div id="t-list"></div>
   </section>
   <section id="v-production" hidden>
-    <div class="row between"><h1>Production</h1><div class="row"><button data-a="csvp" class="dl" hidden>Exporter</button><button data-a="paste">Coller depuis Excel</button><button data-a="new" data-k="prod" class="go">Saisir la production</button></div></div>
+    <div class="row between"><h1>Production</h1><div class="row"><button data-a="csvp" class="dl" hidden>Exporter</button><button data-a="paste">Coller des chiffres</button><button data-a="new" data-k="prod" class="go">Saisir la production</button></div></div>
     <div class="filters">
       <label>Période<select id="p-n"><option value="7">7 derniers jours</option><option value="30">30 derniers jours</option><option value="90">90 derniers jours</option></select></label>
       <label>Courbe hebdomadaire<select id="p-m"><option value="prod">Productivité (dossiers/h)</option><option value="qual">Qualité (%)</option><option value="delai">Respect des délais (%)</option><option value="traites">Dossiers traités</option><option value="stock">Stock en fin de semaine</option></select></label>
@@ -213,10 +214,17 @@ fieldset{border:0;padding:0;margin:0}legend{font-size:14px;font-weight:600;paddi
   <section id="v-syntheses" hidden>
     <div><h1>Synthèses</h1></div>
     <div class="filters">
-      <label>Document<select id="y-k"><option value="brief">Brief aux responsables d'équipe</option><option value="hebdo">Synthèse pour la direction</option><option value="copil">Préparation de COPIL client</option><option value="relance">Relances par RE</option><option value="trame">Demande de remontée des chiffres</option></select></label>
-      <label>Prestation (COPIL)<select id="y-c" data-clients=""></select></label>
+      <label>Document<select id="y-k"><optgroup label="Pour les responsables d'équipe"><option value="brief">Brief aux responsables d'équipe</option><option value="trame">Demande de remontée des chiffres</option><option value="relance">Relances par RE</option><option value="entretien">Préparation de point individuel</option></optgroup><optgroup label="Pour ma N+1 (REX) et les clients"><option value="hebdo">Synthèse pour ma N+1 (REX)</option><option value="copil">Préparation de COPIL client</option><option value="cr">Compte rendu de réunion</option><option value="incident">Point de situation sur incident</option></optgroup></select></label>
+      <label id="l-a">Destinataire<select id="y-a"><option value="rex">Ma N+1 (REX)</option><option value="cl">Client</option></select></label>
+      <label id="l-r">Destinataire<select id="y-r"></select></label>
+      <label id="l-c">Prestation<select id="y-c" data-clients="Toutes prestations"></select></label>
+      <label id="l-p">Échange<select id="y-p"></select></label>
+      <label id="l-d">Chiffres du<input id="y-d" type="date"></label>
+      <label id="l-h">À renvoyer avant<input id="y-h" type="time" value="10:00"></label>
+      <label id="l-t">Ton<select id="y-t"><option value="tu">Tutoiement</option><option value="vous">Vouvoiement</option></select></label>
     </div>
-    <div class="row"><button data-a="gen" class="go">Générer avec les données du jour</button><button data-a="copy">Copier le texte</button></div>
+    <div><details class="perso"><summary>Personnaliser ce modèle</summary><div class="filters"><label>Introduction<textarea id="y-i" rows="2"></textarea></label><label>Conclusion<textarea id="y-f" rows="2"></textarea></label><label>Signature (tous les modèles)<textarea id="y-s" rows="2"></textarea></label></div></details></div>
+    <div class="row"><button data-a="gen" class="go">Générer avec les données du jour</button><button data-a="copy">Copier le texte</button><span id="y-n" class="meta" role="status"></span></div>
     <div style="padding-top:20px"><textarea id="out" aria-label="Texte de la synthèse" placeholder="Le texte apparaît ici. Vous pouvez le modifier avant de le copier."></textarea></div>
   </section>
 </main>
@@ -227,7 +235,7 @@ fieldset{border:0;padding:0;margin:0}legend{font-size:14px;font-weight:600;paddi
 const $=id=>document.getElementById(id);
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const VIEWS=[['jour',"Aujourd'hui"],['taches','Tâches'],['production','Production'],['prestations','Prestations'],['equipe','Équipe'],['incidents','Incidents'],['syntheses','Synthèses']];
-const COLS=['clients','team','tasks','prod','incidents','points'];
+const COLS=['clients','team','tasks','prod','incidents','points','reglages'];
 const S={},loaded={};COLS.forEach(c=>S[c]=[]);
 /* ---------- Stockage dans ce navigateur (une clé par rubrique) ---------- */
 const PFX='pilotage-roa:',subs={};
@@ -447,14 +455,31 @@ async function submit(){
 
 /* ---------- Collage Excel ---------- */
 const HEAD=['Date','Prestation','RE','Reçus','Traités','Dans le délai','Stock','Heures','Contrôlés','Conformes'];
+/* Lignes du message « Demande de remontée des chiffres », relues à l'import */
+const LIGNES=[['Dossiers reçus','recus'],['Dossiers traités','traites'],['Dont traités dans le délai','delai'],['Stock en fin de journée','stock'],['Heures productives','heures'],['Dossiers contrôlés','controles'],['Dont conformes','conformes']];
+function parseMsg(txt){
+  const ok=new Map(),bad=[];let date='',cur=null;
+  const fini=()=>{if(!cur)return;const{l,...o}=cur;cur=null;if(KEYS.every(k=>o[k]==null))return;if(!date)return bad.push(`ligne ${l} : date des chiffres introuvable`);o.date=date;const b=badProd(o);b?bad.push(`${cn(o.client)} : ${b.toLowerCase().replace(/\.$/,'')}`):ok.set(prodId(o),o)};
+  txt.split(/\r?\n/).forEach((x,i)=>{
+    x=x.replace(/^[\s>•*-]+/,'').replace(/[*\u00a0]/g,m=>m==='*'?'':' ').trim();if(!x)return;
+    const n=x.indexOf(':'),k=n>0?norm(x.slice(0,n)):'',v=x.slice(n+1).trim();
+    if(k==='datedeschiffres'){fini();const m=v.match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/),d=m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:'';date=d&&iso(D(d))===d?d:'';return}
+    const g=LIGNES.find(y=>norm(y[0])===k);
+    if(g){if(!cur){if(v)bad.push(`ligne ${i+1} : prestation introuvable`);return}
+      if(!v)return;const m=v.replace(/[\s\u202f]/g,'').match(/^(\d+(?:[.,]\d+)?)(?![\d.,])/);if(m)cur[g[1]]=Number(m[1].replace(',','.'));else bad.push(`ligne ${i+1} : nombre illisible`);return}
+    const[p,q]=x.replace(/:$/,'').split(/\s+[–-]\s+équipe\s+/i),c=S.clients.find(y=>norm(y.nom)===norm(p));
+    if(c){fini();const t=q&&S.team.find(y=>norm(rn(y.id))===norm(q));if(q&&!t)return bad.push(`ligne ${i+1} : RE inconnu`);cur={l:i+1,client:c.id,re:t?t.id:'',...Object.fromEntries(KEYS.map(y=>[y,null]))}}
+  });fini();return{ok,bad};
+}
 const KEYS=['recus','traites','delai','stock','heures','controles','conformes'];
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 function openPaste(v=''){
   dlg={k:'paste'};
-  $('form').innerHTML=`<h2 id="dlg-h">Coller depuis Excel</h2><p class="w" style="margin:0">Copiez vos lignes avec les colonnes dans cet ordre : ${HEAD.join(', ')}. Laissez RE vide pour toute la prestation. Une ligne déjà saisie est remplacée.</p><label class="w">Lignes copiées<textarea id="f_paste" rows="8">${E(v)}</textarea></label><p class="w meta" id="pinfo" aria-live="polite"></p><p class="err" id="ferr" role="alert"></p><div class="row end"><button class="go">Importer</button><button type="button" data-a="close">Annuler</button></div>`;
+  $('form').innerHTML=`<h2 id="dlg-h">Coller des chiffres</h2><p class="w" style="margin:0"><b>Réponse d'un responsable :</b> collez le message « Demande de remontée des chiffres » une fois complété.</p><p class="w" style="margin:0"><b>Depuis Excel :</b> copiez vos lignes avec les colonnes dans cet ordre : ${HEAD.join(', ')}. Laissez RE vide pour toute la prestation. Une ligne déjà saisie est remplacée.</p><label class="w">Message ou lignes copiés<textarea id="f_paste" rows="8">${E(v)}</textarea></label><p class="w meta" id="pinfo" aria-live="polite"></p><p class="err" id="ferr" role="alert"></p><div class="row end"><button class="go">Importer</button><button type="button" data-a="close">Annuler</button></div>`;
   if(!$('dlg').open)$('dlg').showModal();showPaste();
 }
 function parsePaste(){
+  if(/dossiers trait[ée]s\s*:/i.test($('f_paste').value))return parseMsg($('f_paste').value);
   const ok=new Map(),bad=[];
   $('f_paste').value.split(/\r?\n/).forEach((l,i)=>{
     if(!l.trim())return;const c=l.split(l.includes('\t')?'\t':';').map(x=>x.trim());
@@ -536,7 +561,7 @@ function vProd(){
   if(m==='qual'||m==='delai'){hi=100;lo=Math.max(0,Math.floor((Math.min(98,...vals)-3)/5)*5)}
   put('p-charts',all.map(a=>`<div class="cl" style="--c:${cc(a.c.id)}"><h3>${E(a.c.nom)}</h3><p class="meta">${E(lab)}${a.t!=null?`, ${m==='stock'?'maximum':'objectif'} ${nf(a.t)} en pointillés`:''}</p>${a.v.some(v=>v!=null)?courbe(a,W,lo,hi):'<p class="empty" style="min-height:120px;margin-top:10px">La courbe des 8 dernières semaines apparaîtra dès la première saisie.</p>'}</div>`).join(''));
   const R=[...S.prod].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
-  put('p-rows',R.length?`<table><thead><tr>${HEAD.map((h,i)=>`<th${i<3?' class="name"':''}>${h}</th>`).join('')}<th></th></tr></thead><tbody>${R.slice(0,40).map(r=>`<tr><td class="name">${E(fd(r.date,{day:'2-digit',month:'2-digit',year:'numeric'}))}</td><td class="name">${E(cn(r.client))}</td><td class="name">${r.re?E(rn(r.re)):'Toutes équipes'}</td>${KEYS.map(k=>`<td>${nf(r[k])}</td>`).join('')}<td><button class="sm" data-a="edit" data-k="prod" data-id="${E(r.id)}">Modifier</button></td></tr>`).join('')}</tbody></table>${R.length>40?`<p class="meta">40 saisies affichées sur ${R.length} chargées (13 derniers mois).</p>`:''}`:'<p class="empty">Aucune saisie. Entrez vos chiffres jour par jour ou collez-les depuis Excel.</p>');
+  put('p-rows',R.length?`<table><thead><tr>${HEAD.map((h,i)=>`<th${i<3?' class="name"':''}>${h}</th>`).join('')}<th></th></tr></thead><tbody>${R.slice(0,40).map(r=>`<tr><td class="name">${E(fd(r.date,{day:'2-digit',month:'2-digit',year:'numeric'}))}</td><td class="name">${E(cn(r.client))}</td><td class="name">${r.re?E(rn(r.re)):'Toutes équipes'}</td>${KEYS.map(k=>`<td>${nf(r[k])}</td>`).join('')}<td><button class="sm" data-a="edit" data-k="prod" data-id="${E(r.id)}">Modifier</button></td></tr>`).join('')}</tbody></table>${R.length>40?`<p class="meta">40 saisies affichées sur ${R.length} chargées (13 derniers mois).</p>`:''}`:'<p class="empty">Aucune saisie. Entrez vos chiffres jour par jour ou collez-les depuis Excel ou depuis la réponse d’un responsable.</p>');
   sim();
 }
 function courbe(a,W,lo,hi){
@@ -583,35 +608,162 @@ function vEquipe(){
 }
 
 /* ---------- Synthèses ---------- */
+const DOCS={ // champs affichés, puis introduction et conclusion par défaut
+  brief:{f:'r',tous:'Tous les responsables',i:'Voici le point du jour et nos priorités.',c:'Merci de me signaler vos points bloquants dans la journée.'},
+  trame:{f:'rdht',tous:'Tous les responsables',i:'',c:'Merci de me signaler aussi toute absence, tout incident ou tout retard de flux.'},
+  relance:{f:'rt',tous:'Tous les concernés',i:'',c:'Merci !'},
+  entretien:{f:'r',i:'',c:''},
+  hebdo:{f:'',i:"Voici ma synthèse d'activité de la semaine.",c:"N'hésite pas si tu veux qu'on en parle."},
+  copil:{f:'c',i:'',c:''},
+  cr:{f:'p',i:'',c:'Merci de me signaler toute correction.'},
+  incident:{f:'ac',i:'Voici un point de situation sur les sujets en cours.',c:''}
+};
+const AC='[à compléter]';
+const reC=id=>team().filter(r=>r.prestas?.includes(id));
+const prenom=r=>rn(r.id).split(' ')[0];
+const jma=s=>fd(s,{day:'2-digit',month:'2-digit',year:'numeric'});
+const maj=x=>x[0].toUpperCase()+x.slice(1);
+const plat=x=>String(x).trim().replace(/\s*\n\s*/g,' ; ');
+const UN={prod:' dossiers/h',qual:' %',delai:' %',stock:' dossiers'};
+const NOM={prod:'Productivité',qual:'Qualité',delai:'Respect des délais',stock:'Stock'};
+/* Indicateurs renseignés d'une prestation, avec objectif et évolution sur la période précédente */
+function mesures(c,n){
+  const s=sante(c,n),P=lastN(c.id,n,n);
+  return M.filter(([k])=>s.K[k]!=null).map(([k,,,f])=>{
+    const v=s.K[k],e=P[k]==null?null:Math.round((v-P[k])*10)/10,o=[];
+    if(c[f]!=null)o.push(`${k==='stock'?'maximum':'objectif'} ${nf(c[f])}`);
+    if(e!=null)o.push(e===0?'stable':`en ${e>0?'hausse':'baisse'} de ${nf(Math.abs(e))}${k==='qual'||k==='delai'?' pt':''}`);
+    return`${NOM[k]} : ${nf(v)}${UN[k]}${o.length?` (${o.join(', ')})`:''}`});
+}
+const etatTxt=(c,n)=>{const s=sante(c,n);return!s.K.n?'chiffres '+AC:s.w===3?`hors cible (${s.out.join(', ')})`:s.lab.toLowerCase()};
+const volumes=K=>[K.recus!=null&&`${nf(K.recus)} reçus`,K.traites!=null&&`${nf(K.traites)} traités`].filter(Boolean).join(', ');
+const incTxt=i=>`- ${i.titre} (${[ITYPE[i.type].toLowerCase(),GRAV[i.grav].toLowerCase(),i.client&&cn(i.client)].filter(Boolean).join(', ')})${i.action?`\n  Plan d'action : ${plat(i.action)}`:''}${i.echeance?`\n  Échéance : ${long(i.echeance)}${i.qui?`, suivi par ${rn(i.qui)}`:''}`:''}`;
+const tTxt=(t,qui)=>`- ${t.t}${t.client&&!t.t.includes(cn(t.client))?` (${cn(t.client)})`:''}${qui?`, ${qn(t)}`:''}${t.due?t.due<today()?`, en retard depuis le ${fd(t.due)}`:`, pour le ${long(t.due)}`:''}`;
+const echanges=()=>[...S.points].sort((a,b)=>a.date<b.date?1:-1).slice(0,40);
+const TYP={re:'Point individuel',eq:"Réunion d'équipe",cl:'Échange client',dir:'Direction'};
+const regl=()=>by('reglages','syntheses')||{};
+
 function texte(){
-  const k=$('y-k').value,T=today(),L=[],a=(...x)=>L.push(...x);
-  const ind=(c,n)=>{const s=sante(c,n);return[s,M.map(([m,l,u,f])=>`${l} : ${s.K[m]==null?'non renseigné':nf(s.K[m])+u}${c[f]!=null?` (${m==='stock'?'maximum':'objectif'} ${nf(c[f])}${u})`:''}`)]};
-  const I=S.incidents.filter(i=>i.statut!=='clos');
+  const k=$('y-k').value,T=today(),L=[],a=(...x)=>L.push(...x),d=DOCS[k],g=regl(),tu=$('y-t').value!=='vous';
+  const titre=t=>a('',t.toUpperCase()),liste=(x,vide='- '+AC)=>a(...(x.length?x:[vide]));
+  const intro=g.intro?.[k]||d.i,fin=g.fin?.[k]??d.c,R=team(),r=by('team',$('y-r').value),dest=r?[r]:R;
+  const I=S.incidents.filter(i=>i.statut!=='clos').sort((x,y)=>x.grav-y.grav),TO=S.tasks.filter(open).sort(cmp);
+  const bonjour=x=>a(x?`Bonjour ${prenom(x)},`:'Bonjour à tous,','');
+  const sien=(t,x)=>quis(t).includes(x.id),mes=c=>!r||r.prestas?.includes(c.id);
   if(k==='brief'){
-    a('Bonjour à tous,','',`Voici le point du ${long(T)}.`,'','ÉTAT DES PRESTATIONS (7 derniers jours)');
-    for(const c of clients()){const[s,m]=ind(c,7);a(`- ${c.nom} : ${s.lab.toLowerCase()}${s.K.n?`. ${m.join(' ; ')}`:''}`)}
-    a('','PRIORITÉS');const p=S.tasks.filter(t=>open(t)&&!t.rec&&quis(t).length&&t.due&&t.due<=add(T,7)).sort(cmp);
-    a(...(p.length?p.map(t=>`- ${qn(t)} : ${t.t}${t.client?` (${cn(t.client)})`:''}, pour le ${fd(t.due)}`):['- À compléter']));
-    if(I.length)a('','POINTS DE VIGILANCE',...I.map(i=>`- ${cn(i.client)} : ${i.titre} (${GRAV[i.grav].toLowerCase()})`));
-    a('','INFORMATIONS À RELAYER AUX ÉQUIPES','- À compléter','','Merci de me remonter vos points bloquants dans la journée.');
-  }else if(k==='hebdo'){
-    a(`Synthèse d'activité au ${fd(T,{day:'numeric',month:'long',year:'numeric'})}`,'');
-    for(const c of clients()){const[s,m]=ind(c,7);a(`${c.nom.toUpperCase()} : ${s.lab}`,`Volumes : ${nf(s.K.recus)} reçus, ${nf(s.K.traites)} traités`,...m,'Commentaire : à compléter','')}
-    a('INCIDENTS ET RISQUES OUVERTS',...(I.length?I.map(i=>`- [${GRAV[i.grav]}] ${cn(i.client)} : ${i.titre}${i.action?`. Plan : ${i.action.replace(/\n/g,' ')}`:''}`):['- Aucun']),'','RÉALISÉ CETTE SEMAINE');
-    const f=S.tasks.filter(t=>!open(t)&&!t.rec&&t.last>=monday(T));a(...(f.length?f.map(t=>`- ${t.t}`):['- À compléter']),'','DÉCISIONS OU ARBITRAGES ATTENDUS','- À compléter');
-  }else if(k==='copil'){
-    const c=by('clients',$('y-c').value);if(!c)return'';const[s,m]=ind(c,30),ci=S.incidents.filter(i=>i.client===c.id);
-    a(`Comité de pilotage ${c.nom}`,c.copil?long(c.copil):'Date à fixer','','1. ACTIVITÉ DES 30 DERNIERS JOURS',`Volumes : ${nf(s.K.recus)} reçus, ${nf(s.K.traites)} traités`,...m,'','2. ANALYSE DES ÉCARTS',...(s.out.length?s.out.map(x=>`- ${x[0].toUpperCase()+x.slice(1)} : à compléter`):[s.w?'- Aucun indicateur hors cible':'- À compléter']),'','3. INCIDENTS ET PLANS D’ACTION');
-    const v=ci.filter(i=>i.statut!=='clos');a(...(v.length?v.map(i=>`- ${i.titre} (${GRAV[i.grav].toLowerCase()})${i.action?` : ${i.action.replace(/\n/g,' ')}`:''}${i.echeance?`, échéance ${fd(i.echeance)}`:''}`):['- Aucun incident ouvert']),'','4. PERSPECTIVES ET VOLUMES ATTENDUS','- À compléter','','5. DÉCISIONS ATTENDUES DU CLIENT','- À compléter','','6. PROCHAIN COMITÉ','- À fixer');
+    bonjour(r);a(intro);
+    const C=clients().filter(mes),ho=C.filter(c=>sante(c).w===3),ret=TO.filter(t=>t.due&&t.due<T&&quis(t).length&&(!r||sien(t,r)));
+    titre('À retenir');
+    liste([...ho.map(c=>`- ${c.nom} est ${etatTxt(c,7)} : c'est la priorité.`),...I.filter(i=>i.grav==='1'&&(!i.client||C.some(c=>c.id===i.client))).map(i=>`- Incident critique : ${i.titre}.`),...(ret.length?[`- ${plur(ret.length,'tâche')} en retard à solder.`]:[])],'- Aucune alerte particulière.');
+    titre('Prestations, 7 derniers jours');
+    for(const c of C){a(`${c.nom}${!r&&reC(c.id).length?` (${reC(c.id).map(prenom).join(', ')})`:''} : ${etatTxt(c,7)}`,...mesures(c,7).map(m=>'- '+m))}
+    titre('Priorités des 7 prochains jours');const n0=L.length;
+    for(const x of dest){const t=TO.filter(t=>!t.rec&&sien(t,x)&&t.due&&t.due<=add(T,7));if(t.length)a(...(r?[]:[rn(x.id)]),...t.map(t=>tTxt(t)))}
+    if(L.length===n0)a('- '+AC);
+    const ii=I.filter(i=>!i.client||C.some(c=>c.id===i.client));if(ii.length){titre('Points de vigilance');a(...ii.map(incTxt))}
+    const ag=[...C.filter(c=>c.copil>=T&&c.copil<=add(T,14)).map(c=>[c.copil,`COPIL ${c.nom}`]),...dest.filter(x=>x.prochain>=T&&x.prochain<=add(T,7)).map(x=>[x.prochain,r?'Notre point individuel':`Point individuel avec ${rn(x.id)}`])].sort((x,y)=>x[0]<y[0]?-1:1);
+    if(ag.length){titre('Agenda');a(...ag.map(x=>`- ${maj(long(x[0]))} : ${x[1]}`))}
+    titre('À relayer aux équipes');a('- '+AC);
+  }else if(k==='trame'){
+    const j=$('y-d').value||wdBefore(T),h=$('y-h').value.replace(':',' h ').replace(/ 00$/,''),quand=h?` avant ${h}`:'';
+    bonjour(r);a(intro||(r?tu?`Peux-tu me transmettre tes chiffres du ${long(j)}${quand} ?`:`Pouvez-vous me transmettre vos chiffres du ${long(j)}${quand} ?`:`Pouvez-vous me transmettre vos chiffres du ${long(j)}${quand} ?`),
+      `Il suffit de répondre à ce message en complétant les lignes ci-dessous. ${r&&tu?'Laisse':'Laissez'} vide ce qui n'est pas disponible.`,'',`Date des chiffres : ${jma(j)}`);
+    for(const c of clients().filter(mes)){const x=reC(c.id);for(const y of x.length>1?r?[r]:x:[null])a('',c.nom+(y?` – équipe ${rn(y.id)}`:''),...LIGNES.map(l=>`- ${l[0]} : `))}
   }else if(k==='relance'){
-    let any=0;for(const r of team()){const t=S.tasks.filter(x=>open(x)&&quis(x).includes(r.id)&&(x.due&&x.due<=T||aRel(x))).sort(cmp);if(!t.length)continue;any=1;a(`Pour ${rn(r.id)}`,'Bonjour,','Peux-tu me faire un retour sur les points suivants ?',...t.map(x=>`- ${x.t}${x.client?` (${cn(x.client)})`:''}${x.due?`, prévu le ${fd(x.due)}`:''}`),'Merci.','')}
-    if(!any)a("Aucune tâche confiée à un RE n'est arrivée à échéance ou à relancer.");
-  }else a('Bonjour,','',`Merci de m'envoyer vos chiffres du ${long(wdBefore(T))} sous cette forme, une ligne par prestation :`,'',HEAD.join(';'),...clients().map(c=>`${fd(wdBefore(T),{day:'2-digit',month:'2-digit',year:'numeric'})};${c.nom};;;;;;;;`),'','Signalez aussi toute absence, tout incident ou retard de flux.');
-  return L.join('\n');
+    const bloc=dest.map(x=>[x,TO.filter(t=>sien(t,x)&&(t.due&&t.due<=T||aRel(t)))]).filter(x=>x[1].length);
+    if(!bloc.length)return r?`Aucune tâche de ${rn(r.id)} n'est à relancer aujourd'hui.`:"Aucune tâche confiée à un responsable n'est à relancer aujourd'hui.";
+    bloc.forEach(([x,t],n)=>{
+      if(!r)a(...(n?['','']:[]),`=== Message pour ${rn(x.id)} ===`,'');
+      bonjour(x);a(intro||(tu?`Peux-tu me faire un retour sur ${t.length>1?'les points suivants':'le point suivant'} ?`:`Pouvez-vous me faire un retour sur ${t.length>1?'les points suivants':'le point suivant'} ?`),'');
+      a(...t.map(t=>`- ${t.t}${t.client?` (${cn(t.client)})`:''}${t.due?t.due<T?`, attendu depuis le ${long(t.due)}`:t.due===T?", attendu aujourd'hui":`, attendu pour le ${long(t.due)}`:''}${t.reln?`. Déjà relancé ${t.reln} fois, la dernière le ${fd(t.rell)}`:''}`));
+      a('',tu?"Si tu as un blocage ou besoin d'un délai, dis-le-moi et donne-moi une nouvelle date.":"Si vous avez un blocage ou besoin d'un délai, dites-le-moi et donnez-moi une nouvelle date.");
+      if(fin)a('',fin);if(g.sign)a(g.sign);
+    });
+    return L.join('\n');
+  }else if(k==='entretien'){
+    const x=r||R[0];if(!x)return"Ajoutez d'abord un responsable dans l'onglet Équipe.";
+    const t=TO.filter(t=>sien(t,x)),ret=t.filter(t=>t.due&&t.due<T),p=echanges().find(p=>p.type==='re'&&p.re===x.id),C=clients().filter(c=>x.prestas?.includes(c.id));
+    a(`Point individuel avec ${rn(x.id)}`,x.prochain>=T?maj(long(x.prochain)):'Date à fixer',...(x.etp!=null?[`Équipe : ${nf(x.etp)} ETP`]:[]));if(intro)a('',intro);
+    titre('1. Depuis le dernier point');liste(p?[`- Date : ${long(p.date)}`,...(p.notes?[`- Abordé : ${plat(p.notes)}`]:[]),...(p.dec?[`- Décidé : ${plat(p.dec)}`]:[])]:[],'- Aucun point enregistré pour le moment.');
+    const fa=S.tasks.filter(t=>sien(t,x)&&!t.rec&&t.last>=(p?.date||add(T,-30))&&!open(t));if(fa.length)a(...fa.map(t=>`- Terminé : ${t.t}`));
+    titre('2. Résultats, 30 derniers jours');if(!C.length)a('- Aucune prestation affectée.');for(const c of C)a(`${c.nom} : ${etatTxt(c,30)}`,...mesures(c,30).map(m=>'- '+m));
+    titre('3. Tâches en cours');liste(t.map(t=>tTxt(t)),'- Aucune tâche confiée.');
+    if(ret.length)a(`À traiter en priorité : ${plur(ret.length,'tâche')} en retard.`);
+    const ii=I.filter(i=>i.qui===x.id||C.some(c=>c.id===i.client));titre('4. Incidents et risques');liste(ii.map(incTxt),'- Aucun incident ouvert.');
+    titre('5. Objectifs et axes de travail');a(x.obj?plat(x.obj):'- '+AC);
+    titre('6. Équipe');a('- Charge et absences : '+AC,'- Climat et motivation : '+AC,'- Besoins de formation : '+AC);
+    titre('7. Décisions et prochaines étapes');a('- '+AC);
+  }else if(k==='hebdo'){
+    const C=clients(),E0=C.map(c=>sante(c)),nb=w=>E0.filter(s=>s.w===w).length,sans=E0.filter(s=>!s.w).length;
+    a(`Objet : synthèse d'activité, semaine du ${fd(monday(T),{day:'numeric',month:'long'})}`,`Situation au ${long(T)}`,'','Bonjour,','',intro);
+    titre('En bref');
+    a(...[[nb(1),'dans la cible'],[nb(2),'à surveiller'],[nb(3),'hors cible'],[sans,'sans chiffres ou sans objectif']].filter(x=>x[0]).map(x=>`- ${plur(x[0],'prestation')} ${x[1]}`),I.length?`- ${plur(I.length,'incident ou risque ouvert','incidents ou risques ouverts')}${I.some(i=>i.grav==='1')?`, dont ${plur(I.filter(i=>i.grav==='1').length,'critique')}`:''}`:'- Aucun incident ouvert');
+    titre('Résultats par prestation, 7 derniers jours');
+    C.forEach((c,n)=>{const v=volumes(E0[n].K);a(...(n?['']:[]),`${c.nom} : ${etatTxt(c,7)}`,...(v?[`- Dossiers : ${v}`]:[]),...mesures(c,7).map(m=>'- '+m),`- Analyse : ${AC}`)});
+    titre('Faits marquants');liste(S.tasks.filter(t=>!open(t)&&!t.rec&&t.last>=monday(T)).map(t=>`- ${t.t}${t.client&&!t.t.includes(cn(t.client))?` (${cn(t.client)})`:''}`));
+    if(I.length){titre('Incidents et risques');a(...I.map(incTxt))}
+    const ac=TO.filter(t=>!t.rec&&(t.prio==='1'||t.due&&t.due<T));if(ac.length){titre('Actions prioritaires en cours');a(...ac.map(t=>tTxt(t,quis(t).length)))}
+    titre('À venir');liste(C.filter(c=>c.copil>=T&&c.copil<=add(T,21)).sort((x,y)=>x.copil<y.copil?-1:1).map(c=>`- COPIL ${c.nom} le ${long(c.copil)}`));
+    titre('Arbitrages attendus');a('- '+AC);
+  }else if(k==='copil'){
+    const c=by('clients',$('y-c').value)||clients().filter(c=>c.copil>=T).sort((x,y)=>x.copil<y.copil?-1:1)[0]||clients()[0];if(!c)return"Ajoutez d'abord une prestation.";
+    const s=sante(c,30),v=volumes(s.K),ci=I.filter(i=>i.client===c.id),p=echanges().find(p=>p.type==='cl'&&p.client===c.id),t=S.tasks.filter(t=>t.client===c.id&&!t.rec&&!t.id.startsWith('copil-')),fa=t.filter(t=>!open(t)&&t.last>=add(T,-30)),en=t.filter(open).sort(cmp);
+    a(`Comité de pilotage ${c.nom}`,c.copil?maj(long(c.copil)):'Date à fixer','Document de préparation interne : à relire avant tout envoi au client.');if(intro)a('',intro);
+    titre('1. Participants');a(`- Client : ${c.contact?plat(c.contact):AC}`,`- Production : ${reC(c.id).map(x=>rn(x.id)).join(', ')||AC}`);
+    titre('2. Suites du dernier comité');liste(p?[`- Échange du ${long(p.date)}`,...(p.dec?[`- Décisions : ${plat(p.dec)}`]:[])]:[]);
+    titre('3. Activité des 30 derniers jours');a(`- Situation : ${etatTxt(c,30)}`,...(v?[`- Dossiers : ${v}`]:[]),...mesures(c,30).map(m=>'- '+m));
+    titre('4. Analyse des écarts');liste(s.out.flatMap(x=>[`- ${maj(x)}`,`  Cause : ${AC}`,`  Action corrective : ${AC}`]),s.w?'- Aucun indicateur hors cible.':'- '+AC);
+    titre('5. Incidents et risques');liste(ci.flatMap(i=>[incTxt(i),...(i.cause?[`  Cause et impact : ${plat(i.cause)}`]:[])]),'- Aucun incident ouvert.');
+    titre("6. Plan d'action");liste([...fa.map(t=>`- Terminé : ${t.t}`),...en.map(t=>tTxt(t,quis(t).length))]);
+    titre('7. Perspectives');a(`- Volumes attendus : ${AC}`,`- Évolutions prévues : ${AC}`);
+    titre('8. Décisions attendues du client');a('- '+AC);titre('9. Prochain comité');a('- '+AC);
+  }else if(k==='cr'){
+    const p=by('points',$('y-p').value)||echanges()[0];if(!p)return"Aucun échange enregistré. Notez d'abord un échange dans l'onglet Équipe : le compte rendu reprendra les points abordés, les décisions et les actions.";
+    const t=S.tasks.filter(t=>t.note===`Suite à l'échange du ${fd(p.date)}`&&(t.client||'')===(p.client||'')&&(!p.re||quis(t).includes(p.re)));
+    a(`Compte rendu : ${TYP[p.type].toLowerCase()}${p.client?`, ${cn(p.client)}`:''}`,maj(long(p.date)));if(intro)a('',intro);
+    titre('Participants');a(`- ${p.re?rn(p.re)+', ':''}${AC}`);
+    const pts=x=>x.split('\n').map(y=>y.replace(/^[-•*]\s*/,'').trim()).filter(Boolean).map(y=>'- '+y);
+    titre('Points abordés');liste(p.notes?pts(p.notes):[]);titre('Décisions');liste(p.dec?pts(p.dec):[],'- Aucune décision enregistrée.');
+    titre('Actions à suivre');liste(t.map(t=>open(t)?tTxt(t,1):`- ${t.t}, terminé`));
+    titre('Prochaine rencontre');const nx=p.type==='cl'?by('clients',p.client)?.copil:p.type==='re'?by('team',p.re)?.prochain:'';a('- '+(nx>p.date?maj(long(nx)):AC));
+  }else{
+    const ext=$('y-a').value==='cl',c=by('clients',$('y-c').value);
+    if(ext&&!c)return'Choisissez la prestation du client concerné, pour ne pas mélanger les sujets de plusieurs clients.';
+    const ii=I.filter(i=>(!c||i.client===c.id)&&!(ext&&i.type==='r'));
+    if(!ii.length)return`Aucun incident ouvert${c?` pour ${c.nom}`:''}. Déclarez-le dans l'onglet Incidents pour préparer ce message.`;
+    a(`Objet : point de situation${c?' '+c.nom:''}, ${long(T)}`,'','Bonjour,','',intro);
+    for(const i of ii){titre(i.titre);a(...(ext?[]:[`- Nature : ${ITYPE[i.type].toLowerCase()}, gravité ${GRAV[i.grav].toLowerCase()}`]),...(i.client&&!ext?[`- Prestation : ${cn(i.client)}`]:[]),...(i.ouvert?[`- Depuis le : ${long(i.ouvert)}`]:[]),`- Cause et impact : ${i.cause?plat(i.cause):AC}`,`- Plan d'action : ${i.action?plat(i.action):AC}`,`- Retour à la normale prévu : ${i.echeance?long(i.echeance):AC}`,...(ext?[]:[`- Suivi par : ${i.qui?rn(i.qui):g.sign||AC}`]))}
+    if(!fin)a('',ext?'Je vous tiens informés de la suite.':'Je te tiens au courant de la suite.');
+  }
+  if(fin)a('',fin);
+  if(g.sign&&!['entretien','copil'].includes(k))a('',g.sign);
+  return L.join('\n').replace(/\n{3,}/g,'\n\n');
+}
+/* Le texte suit les choix tant qu'il n'a pas été modifié à la main */
+let auto='';
+function gen(force){
+  const o=$('out');if(!force&&o.value&&o.value!==auto){compte();return}
+  const t=texte();if(o.value!==t)o.value=t;auto=t;compte();
+}
+function compte(){const n=$('out').value.split(AC).length-1,m=$('out').value&&$('out').value!==auto;$('y-n').textContent=[n?`${plur(n,'passage')} à compléter`:'',m?'Texte modifié : cliquez sur Générer pour repartir du modèle':''].filter(Boolean).join('. ')}
+function vSyn(){
+  const k=$('y-k').value,d=DOCS[k];
+  for(const x of 'acrpdht')$('l-'+x).hidden=!d.f.includes(x)||x==='t'&&k==='trame'&&!$('y-r').value;
+  opts($('y-r'),[...(d.tous?[['',d.tous]]:[]),...team().map(r=>[r.id,rn(r.id)])]);
+  opts($('y-p'),echanges().map(p=>[p.id,[fd(p.date),TYP[p.type],p.re&&rn(p.re),p.client&&cn(p.client)].filter(Boolean).join(', ')]));
+  $('l-t').hidden=$('l-t').hidden||k==='trame'&&!$('y-r').value;
+  if(!$('y-d').value)$('y-d').value=wdBefore(today());
+  const g=regl();for(const[i,v,h]of[['y-i',g.intro?.[k]||'',d.i||'Phrase du modèle'],['y-f',g.fin?.[k]??d.c,'Aucune'],['y-s',g.sign||'','Votre prénom, votre fonction']]){if(document.activeElement!==$(i))$(i).value=v;$(i).placeholder=h}
+  if(COLS.every(c=>loaded[c]))gen();
+}
+function regler(){
+  const k=$('y-k').value,g=bare(regl()),i=$('y-i').value.trim(),f=$('y-f').value.trim();
+  g.intro={...g.intro};g.fin={...g.fin};if(i)g.intro[k]=i;else delete g.intro[k];if(f===DOCS[k].c)delete g.fin[k];else g.fin[k]=f;
+  g.sign=$('y-s').value.trim();quiet(write('reglages/syntheses','set',g).then(()=>toast('Modèle personnalisé enregistré')));
 }
 
 /* ---------- Pilotage de la page ---------- */
-const R={jour:vJour,taches:vTaches,production:vProd,prestations:vClients,equipe:vEquipe,incidents:vInc,syntheses:()=>{}};
+const R={jour:vJour,taches:vTaches,production:vProd,prestations:vClients,equipe:vEquipe,incidents:vInc,syntheses:vSyn};
 function render(){
   $('date').textContent=fd(today(),{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   document.querySelectorAll('[data-clients]').forEach(e=>opts(e,e.dataset.clients?cOpt(e.dataset.clients):clients().map(c=>[c.id,c.nom])));
@@ -668,7 +820,7 @@ const A={
     const x={t,rec,wd:wd||0,md:md||1,client:'',qui:'',prio:'2',statut:'a',note:'',cree:T};
     x.due=rec==='j'?wdFrom(T):nextOcc({...x,due:''});
     await write('tasks/routine-'+i,'set',x)}toast(`${ROUT.length} routines installées`)}catch{b.disabled=false}},
-  gen:()=>{$('out').value=texte()},
+  gen:()=>gen(1),
   copy:()=>{const v=$('out').value;if(!v)return toast("Générez d'abord un texte.");navigator.clipboard.writeText(v).then(()=>toast('Texte copié')).catch(()=>{$('out').select();toast('Texte sélectionné : faites Ctrl+C.')})},
   csvp:()=>save('production',[HEAD,...S.prod.map(r=>[jd(r.date),cn(r.client),r.re?rn(r.re):'',...KEYS.map(k=>r[k])])]),
   csvt:()=>save('taches',[['Tâche','Échéance','Relance','Prestation','Responsable','Priorité','Statut','Répétition','Notes'],...S.tasks.map(t=>[t.t,jd(t.due),jd(t.rel),cn(t.client),qn(t),PRIO[t.prio],STAT[t.statut],REC[t.rec||''],t.note])])
@@ -681,13 +833,14 @@ $('dlg').addEventListener('close',()=>{dlg=null;$('form').innerHTML=''});
 $('quick').addEventListener('submit',e=>{e.preventDefault();const t=$('q-t').value.trim();if(!t)return;const b=e.submitter||$('quick').querySelector('button');b.disabled=true;
   write('tasks/'+uid(),'set',{t,due:$('q-d').value||wdFrom(today()),client:$('q-c').value,qui:'',prio:'2',statut:'a',rec:'',note:'',cree:today()}).then(()=>{$('q-t').value='';$('q-d').value='';toast('Tâche ajoutée')}).catch(()=>{}).finally(()=>{b.disabled=false;$('q-t').focus()})});
 ['f-q','f-c','f-w','f-s','p-n','p-m'].forEach(i=>$(i).addEventListener('input',render));
+['y-k','y-a','y-r','y-c','y-p','y-d','y-h','y-t'].forEach(i=>$(i).addEventListener('input',vSyn));['y-i','y-f','y-s'].forEach(i=>$(i).addEventListener('change',regler));$('out').addEventListener('input',compte);
 $('s-c').addEventListener('input',()=>{simFill();sim()});['s-r','s-s','s-v','s-j','s-p','s-h','s-e'].forEach(i=>$(i).addEventListener('input',sim));
 addEventListener('hashchange',go);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 setInterval(render,6e4);
 
 /* Conserve la saisie en cours quand la page est mise à jour */
-const KEEP=['q-t','q-d','q-c','f-q','f-c','f-w','f-s','p-n','p-m','s-c','s-r','s-s','s-v','s-j','s-p','s-h','s-e','y-k','y-c','out'];
+const KEEP=['q-t','q-d','q-c','f-q','f-c','f-w','f-s','p-n','p-m','s-c','s-r','s-s','s-v','s-j','s-p','s-h','s-e','y-k','y-a','y-r','y-c','y-p','y-d','y-h','y-t','out'];
 const hot=window.claude?.hot;let pend=null;
 hot?.snapshot?.(()=>({curClient,f:KEEP.map(i=>[i,$(i).value]),dlg:dlg&&{...dlg,vals:dlg.k==='paste'?$('f_paste').value:readForm()}}));
 function reopen(){if(!pend||!COLS.every(c=>loaded[c]))return;const p=pend;pend=null;p.k==='paste'?openPaste(p.vals):openForm(p.k,p.id,p.preset,p.vals)}
